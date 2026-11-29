@@ -2,6 +2,7 @@
 
 from collections import deque
 from contextlib import nullcontext
+import ctypes as C
 import os
 
 import torch
@@ -13,6 +14,30 @@ def bgr_to_gray(image):
         raise ValueError("Expected a CUDA uint8 HWC BGR image")
     b, g, r = image.int().unbind(dim=2)
     return ((3735 * b + 19235 * g + 9798 * r + 16384) >> 15).to(torch.uint8)
+
+
+class FusedGray:
+    def __init__(self, library):
+        self.convert = C.CDLL(library).mgmd_bgr_to_gray
+        self.convert.argtypes = [C.c_void_p, C.c_size_t, C.c_void_p, C.c_int,
+                                 C.c_int, C.c_void_p]
+        self.convert.restype = C.c_int
+
+    def __call__(self, image):
+        if (not image.is_cuda or image.dtype != torch.uint8 or image.ndim != 3
+                or image.shape[2] != 3 or image.stride()[1:] != (3, 1)):
+            return bgr_to_gray(image)
+        height, width = image.shape[:2]
+        if not height or not width:
+            return bgr_to_gray(image)
+        gray = image.new_empty((height, width))
+        stream = torch.cuda.current_stream(image.device)
+        with torch.cuda.device(image.device):
+            status = self.convert(image.data_ptr(), image.stride(0), gray.data_ptr(),
+                                  width, height, stream.cuda_stream)
+        if status:
+            raise RuntimeError(f"CUDA BGR-to-gray launch failed with status {status}")
+        return gray
 
 
 def perspective_coordinates(matrix, x, y):
@@ -76,7 +101,7 @@ class CudaMfe:
     """Sparse CUDA LK, batched RANSAC, and GPU connected component statistics."""
 
     def __init__(self, cfg, width, height, hypotheses=256, warp_backend="torch",
-                 default_stream_lock=None):
+                 default_stream_lock=None, ransac_graph=False, gray_library=""):
         import cv2
         from mgmd.mfe import grid_keypoints
 
@@ -114,6 +139,32 @@ class CudaMfe:
         self.resident_regions = None
         self.buf_ccl = None
         self.candidate_cv_stream = self.cv_stream
+        self.to_gray = FusedGray(gray_library) if gray_library else bgr_to_gray
+        self.fit_homography = self._capture_homography() if ransac_graph else self._homography
+
+    def _capture_homography(self):
+        # Initialize linalg on a non-default stream before capture, with no frame work in flight.
+        capture_stream = torch.cuda.Stream(device=self.stream.device)
+        capture_stream.wait_stream(self.stream)
+        with torch.cuda.stream(capture_stream):
+            points = self.points.reshape(-1, 2)
+            tracked = points.clone()
+            status = torch.ones(len(points), dtype=torch.uint8, device=points.device)
+            for _ in range(3):
+                self._homography(tracked, status)
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph, stream=capture_stream):
+            result = self._homography(tracked, status)
+        self.stream.wait_stream(capture_stream)
+
+        def replay(new_tracked, new_status):
+            tracked.copy_(new_tracked.reshape_as(tracked))
+            status.copy_(new_status.reshape_as(status))
+            graph.replay()
+            # The caller enqueues warp on this lane before the next replay overwrites result.
+            return result
+
+        return replay
 
     def _mat(self, value, kind):
         height, width = value.shape[:2]
@@ -195,7 +246,7 @@ class CudaMfe:
             self._mat(self.points, cv.CV_32FC2), None, stream=self.cv_stream)
         stamp("LK")
         try:
-            h = self._homography(self._tensor(tracked, "<f4", 2), self._tensor(status, "|u1"))
+            h = self.fit_homography(self._tensor(tracked, "<f4", 2), self._tensor(status, "|u1"))
         finally:
             # OpenCV owns these buffers. Keep them alive until Torch has read them.
             consumed = torch.cuda.Event()
@@ -287,13 +338,13 @@ class CudaMfe:
 
     def gray_frames(self, images, frame_ids):
         if frame_ids is None:
-            frames = [bgr_to_gray(frame) for frame in images]
+            frames = [self.to_gray(frame) for frame in images]
         else:
             # The MFE worker owns this cache and consumes windows in source order.
             cache = {}
             for seq, image in zip(frame_ids, images):
                 gray = self._gray_cache.get(seq)
-                cache[seq] = bgr_to_gray(image) if gray is None else gray
+                cache[seq] = self.to_gray(image) if gray is None else gray
             self._gray_cache = cache
             frames = [cache[seq] for seq in frame_ids]
         return frames

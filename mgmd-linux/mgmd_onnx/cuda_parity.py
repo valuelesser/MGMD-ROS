@@ -31,7 +31,8 @@ def handoff(ready, *tensors):
 
 class ParityPipeline:
     def __init__(self, library, width, height, warp, reuse_gray, stack, buf_library,
-                 confirm_frames=0, compute_lanes=2, enable_lac=True, enable_lad=True, resident_ops=None):
+                 confirm_frames=0, compute_lanes=2, enable_lac=True, enable_lad=True,
+                 resident_ops=None, ransac_graph=False, gray_library=""):
         self.reuse_gray = reuse_gray
         confirmation_type = DeviceConfirmation if resident_ops else ConfirmedTracks
         self.confirmed = confirmation_type(confirm_frames) if confirm_frames else None
@@ -47,7 +48,8 @@ class ParityPipeline:
                                                mfe_stream=stream, model_stream=stream,
                                                tracker=tracker, shared_lock=self.lock,
                                                async_lad=True, enable_lac=enable_lac,
-                                               enable_lad=enable_lad, resident_ops=resident_ops))
+                                               enable_lad=enable_lad, resident_ops=resident_ops,
+                                               ransac_graph=ransac_graph, gray_library=gray_library))
                 if resident_ops:
                     self.pipes[-1].mfe.resident_regions = resident_ops, tracker.det_capacity
                 self.pipes[-1].mfe.buf_ccl = BufCcl(buf_library, width, height, stream)

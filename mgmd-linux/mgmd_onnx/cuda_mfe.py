@@ -7,6 +7,7 @@ import os
 
 import torch
 from torch.nn.functional import avg_pool2d, grid_sample, max_pool2d, pad
+from mgmd_onnx.cuda_motion import CudaMotion
 
 
 def bgr_to_gray(image):
@@ -101,7 +102,8 @@ class CudaMfe:
     """Sparse CUDA LK, batched RANSAC, and GPU connected component statistics."""
 
     def __init__(self, cfg, width, height, hypotheses=256, warp_backend="torch",
-                 default_stream_lock=None, ransac_graph=False, gray_library=""):
+                 default_stream_lock=None, ransac_graph=False, gray_library="",
+                 morphology_library="", warp_diff_library=""):
         import cv2
         from mgmd.mfe import grid_keypoints
 
@@ -141,6 +143,10 @@ class CudaMfe:
         self.candidate_cv_stream = self.cv_stream
         self.to_gray = FusedGray(gray_library) if gray_library else bgr_to_gray
         self.fit_homography = self._capture_homography() if ransac_graph else self._homography
+        self.binary_morphology = CudaMotion(morphology_library) if morphology_library else None
+        if warp_diff_library and (warp_backend != "opencv" or cfg.median_blur not in (0, 1, 2, 5)):
+            raise ValueError("Fused warp requires OpenCV and a disabled or 5x5 median filter")
+        self.warp_diff = CudaMotion(warp_diff_library) if warp_diff_library else None
 
     def _capture_homography(self):
         # Initialize linalg on a non-default stream before capture, with no frame work in flight.
@@ -256,11 +262,17 @@ class CudaMfe:
         return h, tracked, status
 
     def _motion(self, source, center, h, stamp):
-        aligned, valid = self._warp(source, h)
+        if self.warp_diff:
+            delta, partial = self.warp_diff.difference(source, center, h, self.cfg.adaptive_thresh)
+        else:
+            aligned, valid = self._warp(source, h)
         if self._sync_warp:
             torch.cuda.current_stream().synchronize()
         stamp("warp")
-        mask, _ = threshold_direction(center, aligned, valid, self.cfg)
+        if self.warp_diff:
+            mask = self.warp_diff.mask(delta, partial, self.cfg)
+        else:
+            mask, _ = threshold_direction(center, aligned, valid, self.cfg)
         stamp("threshold_median")
         return mask
 
@@ -351,6 +363,7 @@ class CudaMfe:
 
     def combine_candidates(self, a, b, stamp):
         motion = combine_motion(a, b, self.cfg.mode)
-        motion = morphology(motion, self.cfg.morph_size, self.cfg.open_iters, self.cfg.close_iters)
+        morph = self.binary_morphology.morph if self.binary_morphology and self.cfg.morph_size % 2 else morphology
+        motion = morph(motion, self.cfg.morph_size, self.cfg.open_iters, self.cfg.close_iters)
         stamp("morphology")
         return self._boxes(motion, stamp)

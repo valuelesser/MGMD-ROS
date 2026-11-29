@@ -4,18 +4,56 @@ import argparse
 from collections import deque
 import torch
 from mgmd.mfe import MFEConfig
-from mgmd_onnx.cuda_mfe import CudaMfe, FusedGray, bgr_to_gray
+from mgmd_onnx.cuda_mfe import CudaMfe, FusedGray, bgr_to_gray, morphology, threshold_direction
+from mgmd_onnx.cuda_motion import CudaMotion
 from mgmd_onnx.cuda_opencv_decoder import OpenCvCudaDecoder
 from mgmd_onnx.cuda_buf_ccl import BufCcl
 from mgmd_onnx.resident_ops import ResidentOps
+
+
+def verify_motion(library):
+    motion = CudaMotion(library)
+    scores = torch.rand((19, 37), device="cuda")
+    for mask in (scores > .9, scores > .1, scores >= 0, scores < 0):
+        for size, opening, closing in ((3, 1, 3), (5, 0, 1), (3, 1, 0), (1, 1, 1)):
+            expected = morphology(mask, size, opening, closing)
+            assert torch.equal(expected, motion.morph(mask, size, opening, closing))
+    mfe = CudaMfe(MFEConfig().apply_recommended(), 49, 37, warp_backend="opencv")
+    a, b = torch.randint(0, 256, (2, 37, 61), dtype=torch.uint8, device="cuda")[:, :, 4:53]
+    for x, y, projective in ((0, 0, 0), (-.5, -.25, 0), (.5, .25, 0), (1, -1, .002), (300, 0, 0)):
+        h = torch.tensor(((1, 0, x), (0, 1, y), (projective, 0, 1)), device="cuda")
+        aligned, valid = mfe._warp(a, h)
+        for adaptive, median in ((False, 0), (True, 5)):
+            mfe.cfg.adaptive_thresh = adaptive
+            mfe.cfg.median_blur = median
+            delta, sums = motion.difference(a, b, h, adaptive)
+            expected = (b.short() - aligned).abs() | (valid.short() << 8)
+            assert torch.equal(delta, expected), (x, y, projective, "delta")
+            assert torch.equal(motion.mask(delta, sums, mfe.cfg),
+                               threshold_direction(b, aligned, valid, mfe.cfg)[0])
+    print("IDENTICAL synthetic morphology and warp/difference", flush=True)
 
 def verify(args):
     gray_lib = args.gray_library
     resident = ResidentOps(args.resident_library, True)
     padded = torch.randint(0, 256, (37, 77, 3), dtype=torch.uint8, device="cuda")[:, 4:53]
     assert torch.equal(FusedGray(gray_lib)(padded), bgr_to_gray(padded))
+    if args.motion_library:
+        verify_motion(args.motion_library)
     pipes = [CudaMfe(MFEConfig().apply_recommended(), 1920, 1080, warp_backend="opencv",
-                     ransac_graph=opt, gray_library=gray_lib if opt else "") for opt in (False, True)]
+                     ransac_graph=opt, gray_library=gray_lib if opt else "",
+                     morphology_library=args.motion_library if opt else "",
+                     warp_diff_library=args.motion_library if opt else "") for opt in (False, True)]
+    if args.motion_library:
+        optimized_motion = pipes[1]._motion
+
+        def compare_direction(source, center, h, stamp):
+            expected = pipes[0]._motion(source, center, h, lambda _: None)
+            actual = optimized_motion(source, center, h, stamp)
+            assert torch.equal(expected, actual), "directional motion mask"
+            return actual
+
+        pipes[1]._motion = compare_direction
     masks = [None, None]
     def capture_mask(index, original):
         def wrapped(mask, stamp):
@@ -48,6 +86,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gray-library", required=True)
     parser.add_argument("--resident-library", required=True)
+    parser.add_argument("--motion-library", default="")
     parser.add_argument("--ccl-library", default="/tmp/mgmd-buf-ccl.so")
     parser.add_argument("--video-dir", default="/data/videos")
     with torch.inference_mode(), torch.cuda.stream(torch.cuda.Stream()):

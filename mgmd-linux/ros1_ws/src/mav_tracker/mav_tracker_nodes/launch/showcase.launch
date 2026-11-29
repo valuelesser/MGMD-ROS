@@ -6,6 +6,8 @@
   <arg name="resident_library" default=""/>
   <arg name="ransac_graph" default="false"/>
   <arg name="gray_library" default=""/>
+  <arg name="morphology_library" default=""/>
+  <arg name="warp_diff_library" default=""/>
   <arg name="enable_lac" default="true"/>
   <arg name="enable_lad" default="true"/>
   <arg name="dual_stream" default="true"/>
@@ -21,6 +23,8 @@
     <arg name="resident_library" value="$(arg resident_library)"/>
     <arg name="ransac_graph" value="$(arg ransac_graph)"/>
     <arg name="gray_library" value="$(arg gray_library)"/>
+    <arg name="morphology_library" value="$(arg morphology_library)"/>
+    <arg name="warp_diff_library" value="$(arg warp_diff_library)"/>
     <arg name="enable_lac" value="$(arg enable_lac)"/>
     <arg name="enable_lad" value="$(arg enable_lad)"/>
     <arg name="compute_lanes" value="$(eval 2 if arg('dual_stream') else 1)"/>

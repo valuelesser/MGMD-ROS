@@ -156,6 +156,8 @@ def main():
     resident = None
     ransac_graph = get("~ransac_graph", False)
     gray_library = get("~gray_library", "")
+    morphology_library = get("~morphology_library", "")
+    warp_diff_library = get("~warp_diff_library", "")
     if get("~resident_library", ""):
         if mode != "parity" or decoder_backend != "opencv":
             raise ValueError("Resident experiment requires parity and OpenCV NVDEC")
@@ -187,14 +189,18 @@ def main():
                                     buf_library=buf_library, confirm_frames=confirm_frames,
                                     compute_lanes=compute_lanes, enable_lac=enable_lac,
                                     enable_lad=enable_lad, resident_ops=resident,
-                                    ransac_graph=ransac_graph, gray_library=gray_library)
+                                    ransac_graph=ransac_graph, gray_library=gray_library,
+                                    morphology_library=morphology_library, warp_diff_library=warp_diff_library)
             rospy.loginfo("GPU compute topology: %d detection lane(s), TF %s",
                           compute_lanes, "on the lane stream" if compute_lanes == 1 else "on a shared stream")
         else:
             pipe = CudaPipeline(library, width, height, warp_backend=warp_backend,
-                                ransac_graph=ransac_graph, gray_library=gray_library)
+                                ransac_graph=ransac_graph, gray_library=gray_library,
+                                morphology_library=morphology_library, warp_diff_library=warp_diff_library)
         torch.cuda.synchronize()
         rospy.loginfo("GPU MFE optimizations: ransac_graph=%s fused_gray=%s", ransac_graph, bool(gray_library))
+        rospy.loginfo("GPU MFE motion optimizations: morphology=%s warp_diff=%s",
+                      bool(morphology_library), bool(warp_diff_library))
         rospy.loginfo("GPU path initialized: NVDEC, MFE, TF (%dx%d), LAC=%s LAD=%s confirm_frames=%d",
                       width, height, enable_lac, enable_lad, confirm_frames)
         rospy.loginfo("MFE warp backend: %s; pipeline mode: %s", warp_backend, mode)

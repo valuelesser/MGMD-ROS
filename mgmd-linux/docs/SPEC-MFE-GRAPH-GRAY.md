@@ -1,6 +1,6 @@
 # SPEC-MFE-GRAPH-GRAY · RANSAC CUDA Graph 与融合灰度
 
-`spec_version: 0.1.0` · `branch: exp/mfe-ransac-graph-fused-gray` · `base: 6d7147a`
+`spec_version: 0.2.0` · `branch: exp/mfe-ransac-graph-fused-gray` · `base: 6d7147a`
 
 ## 0. 维护
 
@@ -61,3 +61,49 @@ python3 scripts/verify_mfe_optimizations.py \
 | 日期 | 版本 | 变更 | 验收范围 |
 |---|---|---|---|
 | 2026-11-29 | 0.1.0 | 将 RANSAC CUDA Graph 和融合灰度接入 ROS GPU 文件回放 | 固定窗口逐元素对拍、分项计时与实时预览 |
+| 2026-11-29 | 0.2.0 | 加入二值形态学及融合 warp、差分和阈值 | 边界与插值对拍、三个视频固定窗口及实时预览 |
+
+## 4. 二值形态学与融合运动掩膜
+
+- `morphology_library` 启用 CUDA 二值开闭运算。奇数矩形邻域拆成水平和垂直邻域，连续同类运算合并半径，图像外按原池化的中性值处理。默认配置从八次全图浮点池化变为六次全图字节运算。
+- `warp_diff_library` 启用融合 warp 与差分。内核按 Torch 的 FP32 坐标计算顺序和 OpenCV CUDA 的双线性取整计算像素，写入绝对差和有效位。图像外取零，越界差分仍进入原自适应均值。每块写一个部分和，归约后进行阈值判断与可选的 5×5 多数判定。当前支持 OpenCV warp 和关闭或 5×5 中值滤波。
+- 两个参数可单独传给 `track_gpu.launch` 和 `showcase.launch`，默认均为空字符串。两者使用同一个共享库。
+
+```bash
+source scripts/showcase_env.sh
+/usr/local/cuda/bin/nvcc -O3 --fmad=false --shared -Xcompiler -fPIC -arch=sm_86 \
+  mgmd_onnx/cuda_motion.cu -o /tmp/mgmd-mfe-motion.so
+roslaunch mav_tracker_nodes showcase.launch dual_stream:=false \
+  ransac_graph:=true gray_library:=/tmp/mgmd-mfe-gray.so \
+  morphology_library:=/tmp/mgmd-mfe-motion.so warp_diff_library:=/tmp/mgmd-mfe-motion.so
+python3 scripts/verify_mfe_optimizations.py \
+  --gray-library /tmp/mgmd-mfe-gray.so --motion-library /tmp/mgmd-mfe-motion.so \
+  --resident-library /tmp/mgmd-resident.so
+```
+
+逐窗对拍包括三个 1080p 视频各 40 窗，比较灰度、每个方向的运动掩膜、最终掩膜、候选框、分数和计数。合成用例覆盖填充行步长、亚像素插值、投影变换、方向越界、关闭和开启自适应阈值，以及稠密、稀疏、全零和全一掩膜。
+
+### 4.1 固定窗口结果
+
+在 RTX 3050 Laptop GPU 上使用与 §2.1 相同的三个视频、分辨率、模型及跟踪配置。RANSAC Graph 和融合灰度在所有轮次开启。每个配置每片预热 12 窗后处理相同的 150 窗，关闭实时节拍、保留 ROS 预览发布，三片等权取平均。
+
+| 配置 | 处理 FPS | MFE ms/窗 | 形态学 ms/窗 | warp、差分及阈值 ms/窗 |
+|---|---:|---:|---:|---:|
+| 前两项基线 | 35.56 | 18.07 | 4.22 | 7.27 |
+| 加二值形态学 | 41.45 | 14.44 | 0.64 | 7.32 |
+| 加融合 warp、差分和阈值 | 44.91 | 12.11 | 4.38 | 0.90 |
+| 四项组合 | 58.15 | 8.14 | 0.68 | 0.85 |
+
+新增两项合计把 MFE 从 18.07 降到 8.14 ms/窗，降幅 54.9%。融合路径把重采样和差分计入 warp 区间，跨实现比较使用 warp 与阈值两段合计。四项同时开启的双流短测完成 30 窗且无跳窗。
+
+### 4.2 单流实时原生预览
+
+基线启用前两项，实验启用全部四项。每片每配置各完整回放一次，源帧率 29.97 Hz。六轮均通过 Windows FFplay 窗口响应检查。P95 以 ROS 预览发布返回为终点。
+
+| 视频 | 处理 FPS | MFE ms/窗 | 跳窗数 | 预览 P95 ms |
+|---|---:|---:|---:|---:|
+| phantom30 | 23.25 → 26.04 | 20.67 → 11.00 | 334 → 194 | 134.49 → 123.56 |
+| phantom70 | 24.22 → 25.11 | 20.02 → 11.06 | 257 → 217 | 132.76 → 130.72 |
+| phantom76 | 27.98 → 28.98 | 19.71 → 11.25 | 68 → 33 | 112.64 → 107.16 |
+
+三片等权平均处理速度 **25.15 → 26.71 FPS**（+6.2%），MFE **20.13 → 11.10 ms/窗**。合并跳窗率 **16.94% → 11.41%**。实时运行的逐轮数据及固定窗口四组单项结果见 [验证摘要](../outputs/tables/mfe_motion_20261129.json)。

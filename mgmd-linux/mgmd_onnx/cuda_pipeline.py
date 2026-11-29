@@ -36,7 +36,8 @@ class CudaPipeline:
     def __init__(self, library, width, height, lac_threshold=.5, lad_threshold=.5,
                  warp_backend="torch", mfe_stream=None, model_stream=None,
                  async_lad=False, tracker=None, shared_lock=None, enable_lac=True, enable_lad=True,
-                 resident_ops=None, ransac_graph=False, gray_library=""):
+                 resident_ops=None, ransac_graph=False, gray_library="",
+                 morphology_library="", warp_diff_library=""):
         # OpenCV CCL uses the default stream and cannot run during ORT capture.
         default_stream_lock = shared_lock
         if default_stream_lock is None and mfe_stream is not None and model_stream is not None:
@@ -44,7 +45,8 @@ class CudaPipeline:
         with torch.cuda.stream(mfe_stream):
             self.mfe = CudaMfe(MFEConfig().apply_recommended(), width, height,
                                warp_backend=warp_backend, default_stream_lock=default_stream_lock,
-                               ransac_graph=ransac_graph, gray_library=gray_library)
+                               ransac_graph=ransac_graph, gray_library=gray_library,
+                               morphology_library=morphology_library, warp_diff_library=warp_diff_library)
         self.tf = CudaTf(library) if tracker is None else tracker
         self.lac = self.lad = None
         if enable_lac:

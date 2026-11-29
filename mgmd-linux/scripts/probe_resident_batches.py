@@ -3,30 +3,12 @@ from contextlib import nullcontext
 import json
 from time import perf_counter
 
-import onnx
-from onnx import numpy_helper
 import torch
 
 from mgmd import config
 from mgmd_onnx.cuda_opencv_decoder import OpenCvCudaDecoder
 from mgmd_onnx.cuda_pipeline import cuda_model
-
-
-def batch_model(path, batch):
-    model = onnx.load(str(path))
-    for info in [*model.graph.input, *model.graph.output]:
-        info.type.tensor_type.shape.dim[0].dim_value = batch
-    del model.graph.value_info[:]
-    shape_names = {n.input[1] for n in model.graph.node if n.op_type == "Reshape"}
-    shape_names.update(n.input[3] for n in model.graph.node if n.op_type == "Resize")
-    for value in model.graph.initializer:
-        if value.name in shape_names:
-            shape = numpy_helper.to_array(value).copy()
-            assert shape[0] == 1
-            shape[0] = batch
-            value.CopyFrom(numpy_helper.from_array(shape, value.name))
-    onnx.checker.check_model(model)
-    return model.SerializeToString()
+from mgmd_onnx.resident_lad import batch_model
 
 
 def measure(fn):

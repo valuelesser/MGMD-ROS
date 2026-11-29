@@ -10,7 +10,7 @@ from mgmd.lad import _inject_syspath, yolov5_dir
 from mgmd.mfe import MFEConfig
 from mgmd_onnx.cuda_mfe import CudaMfe
 from mgmd_onnx.cuda_models import CudaModel
-from mgmd_onnx.resident_lad import combine_heads, split_heads
+from mgmd_onnx.resident_lad import SingleLadGraph, batch_model, combine_heads, split_heads
 from mgmd_onnx.cuda_tf import CudaTf
 
 
@@ -37,7 +37,9 @@ class CudaPipeline:
                  warp_backend="torch", mfe_stream=None, model_stream=None,
                  async_lad=False, tracker=None, shared_lock=None, enable_lac=True, enable_lad=True,
                  resident_ops=None, ransac_graph=False, gray_library="",
-                 morphology_library="", warp_diff_library=""):
+                 morphology_library="", warp_diff_library="", lad_batch=False, lad_graph=False):
+        if (lad_batch or lad_graph) and not (resident_ops and model_stream and async_lad and enable_lad):
+            raise ValueError("LAD batching and graph replay require enabled GPU-resident LAD")
         # OpenCV CCL uses the default stream and cannot run during ORT capture.
         default_stream_lock = shared_lock
         if default_stream_lock is None and mfe_stream is not None and model_stream is not None:
@@ -49,6 +51,8 @@ class CudaPipeline:
                                morphology_library=morphology_library, warp_diff_library=warp_diff_library)
         self.tf = CudaTf(library) if tracker is None else tracker
         self.lac = self.lad = None
+        self.lad_batches = {}
+        self.lad_graph = None
         if enable_lac:
             self.lac = cuda_model(config.WEIGHTS_DIR / "lac.onnx", model_stream, default_stream_lock,
                                   enqueue_only=async_lad)
@@ -68,6 +72,22 @@ class CudaPipeline:
         self.lac_threshold = lac_threshold
         self.lad_threshold = lad_threshold
         self.width, self.height = width, height
+        if lad_batch:
+            for size in (2, 3, 4):
+                model = batch_model(lad_path, size)
+                if resident_ops.split_head:
+                    model = split_heads(model, size)
+                session = cuda_model(model, model_stream, default_stream_lock, enqueue_only=True)
+                session.enqueue_stream = model_stream
+                self.lad_batches[size] = session
+            # The initial video windows may contain no example of a given batch size.
+            with torch.cuda.stream(model_stream):
+                for size, session in self.lad_batches.items():
+                    inputs = torch.zeros((size, 3, 320, 320), device=model_stream.device)
+                    self._select_lad(session.run(inputs))
+                model_stream.synchronize()
+        if lad_graph:
+            self.lad_graph = SingleLadGraph(self.lad, self._select_lad)
 
     def _classify(self, image, boxes):
         lo = (boxes[:, :2].trunc() - 2).clamp_min(0).float()
@@ -91,12 +111,12 @@ class CudaPipeline:
         x = (center[0] - 160).round().long().clamp(0, self.width - 320)
         y = (center[1] - 160).round().long().clamp(0, self.height - 320)
         crop = image[:, :, y + self.lad_axis[:, None], x + self.lad_axis[None, :]]
-        values = self.lad.run(crop.div(255).contiguous())
+        inputs = crop.div(255).contiguous()
         if self.resident_ops:
-            raw = combine_heads(values) if self.resident_ops.split_head else values[0]
-            selected = self.resident_ops.select_box(raw, self.lad_threshold)
+            selected = self.lad_graph(inputs) if self.lad_graph else self._select_lad(self.lad.run(inputs))
             selected[:, :4] += torch.stack((x, y, x, y))
             return selected
+        values = self.lad.run(inputs)
         det = non_max_suppression(values[0], self.lad_threshold, .45)[0]
         if det.shape[0] == 0:
             return det.new_empty((0, 5))
@@ -105,6 +125,24 @@ class CudaPipeline:
         nearest = (centers - 160).square().sum(dim=1).argmin().reshape(1)
         coords = coords.index_select(0, nearest) + torch.stack((x, y, x, y))
         return torch.cat((coords, det.index_select(0, nearest)[:, 4:5]), dim=1)
+
+    def _select_lad(self, values):
+        raw = combine_heads(values) if self.resident_ops.split_head else values[0]
+        if len(raw) == 1:
+            return self.resident_ops.select_box(raw, self.lad_threshold)
+        return torch.cat([self.resident_ops.select_box(row[None], self.lad_threshold) for row in raw])
+
+    def _refine_batch(self, image, boxes, model):
+        centers = (boxes[:, :2] + boxes[:, 2:]) * .5
+        x, y = (centers - 160).round().long().unbind(dim=1)
+        x = x.clamp(0, self.width - 320)
+        y = y.clamp(0, self.height - 320)
+        crops = image[0][:, y[:, None, None] + self.lad_axis[None, :, None],
+                         x[:, None, None] + self.lad_axis[None, None, :]]
+        inputs = crops.permute(1, 0, 2, 3).div_(255).contiguous()
+        selected = self._select_lad(model.run(inputs))
+        selected[:, :4] += torch.stack((x, y, x, y), dim=1)
+        return selected
 
     def step(self, previous, center, following, seq, mfe_profile=None, *, frame_ids=None):
         timing = [torch.cuda.Event(enable_timing=True) for _ in range(5)]
@@ -160,6 +198,14 @@ class CudaPipeline:
         return tracks, ids, tracks.new_empty((0,))
 
     def refine_tracks(self, image, tracks, ids):
+        if self.lad_batches and len(tracks) >= 2:
+            outputs = []
+            for start in range(0, len(tracks), 4):
+                boxes = tracks[start:start + 4]
+                model = self.lad_batches.get(len(boxes))
+                outputs.append(self._refine_batch(image, boxes, model) if model else self._refine(image, boxes[0]))
+            rows = torch.cat((torch.cat(outputs), ids[:, None]), dim=1)
+            return rows[rows[:, 4] > 0]
         detections = []
         for track, track_id in zip(tracks.unbind(), ids.unbind()):
             box = self._refine(image, track)

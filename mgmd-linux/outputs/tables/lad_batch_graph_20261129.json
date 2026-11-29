@@ -1,0 +1,978 @@
+{
+  "base_commit": "8257d56",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "config": {
+    "size": [
+      1920,
+      1080
+    ],
+    "warmup_windows": 12,
+    "lanes": 1,
+    "rate": "30000/1001",
+    "resident_split_head": true,
+    "confirm_frames": 3,
+    "mfe_optimizations": [
+      "ransac_graph",
+      "gray",
+      "morphology",
+      "warp_diff"
+    ]
+  },
+  "verification": {
+    "30": {
+      "batch": {
+        "stats": {
+          "calls": 122,
+          "candidates": 262,
+          "exact": 92
+        },
+        "histogram": {
+          "1": 40,
+          "3": 27,
+          "2": 41,
+          "4": 11,
+          "5": 3
+        },
+        "worst_coord": 1.0,
+        "worst_score": 0.0007053017616271973
+      },
+      "graph": {
+        "stats": {
+          "calls": 122,
+          "candidates": 262,
+          "exact": 122
+        },
+        "histogram": {
+          "1": 40,
+          "3": 27,
+          "2": 41,
+          "4": 11,
+          "5": 3
+        },
+        "worst_coord": 0.0,
+        "worst_score": 0.0
+      },
+      "both": {
+        "stats": {
+          "calls": 122,
+          "candidates": 262,
+          "exact": 92
+        },
+        "histogram": {
+          "1": 40,
+          "3": 27,
+          "2": 41,
+          "4": 11,
+          "5": 3
+        },
+        "worst_coord": 0.0,
+        "worst_score": 0.0006744861602783203
+      }
+    },
+    "70": {
+      "batch": {
+        "stats": {
+          "calls": 53,
+          "candidates": 77,
+          "exact": 46
+        },
+        "histogram": {
+          "1": 38,
+          "3": 5,
+          "2": 9,
+          "6": 1
+        },
+        "worst_coord": 1.0,
+        "worst_score": 0.0003253817558288574
+      },
+      "graph": {
+        "stats": {
+          "calls": 53,
+          "candidates": 77,
+          "exact": 53
+        },
+        "histogram": {
+          "1": 38,
+          "3": 5,
+          "2": 9,
+          "6": 1
+        },
+        "worst_coord": 0.0,
+        "worst_score": 0.0
+      },
+      "both": {
+        "stats": {
+          "calls": 53,
+          "candidates": 77,
+          "exact": 46
+        },
+        "histogram": {
+          "1": 38,
+          "3": 5,
+          "2": 9,
+          "6": 1
+        },
+        "worst_coord": 1.0,
+        "worst_score": 0.00018906593322753906
+      }
+    },
+    "76": {
+      "batch": {
+        "stats": {
+          "calls": 18,
+          "candidates": 18,
+          "exact": 18
+        },
+        "histogram": {
+          "1": 18
+        },
+        "worst_coord": 0.0,
+        "worst_score": 0.0
+      },
+      "graph": {
+        "stats": {
+          "calls": 18,
+          "candidates": 18,
+          "exact": 18
+        },
+        "histogram": {
+          "1": 18
+        },
+        "worst_coord": 0.0,
+        "worst_score": 0.0
+      },
+      "both": {
+        "stats": {
+          "calls": 18,
+          "candidates": 18,
+          "exact": 18
+        },
+        "histogram": {
+          "1": 18
+        },
+        "worst_coord": 0.0,
+        "worst_score": 0.0
+      }
+    }
+  },
+  "fixed": {
+    "runs": {
+      "30": {
+        "base": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 148.0,
+          "wall": 4.726,
+          "fps": 31.74,
+          "mean_p95_ms": {
+            "MFE": [
+              9.35,
+              11.45
+            ],
+            "TF": [
+              3.17,
+              5.39
+            ],
+            "LAC": [
+              7.14,
+              12.88
+            ],
+            "LAD": [
+              9.83,
+              24.24
+            ]
+          }
+        },
+        "batch": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 148.0,
+          "wall": 4.529,
+          "fps": 33.12,
+          "mean_p95_ms": {
+            "MFE": [
+              10.34,
+              12.72
+            ],
+            "TF": [
+              3.14,
+              5.18
+            ],
+            "LAC": [
+              7.5,
+              13.63
+            ],
+            "LAD": [
+              7.15,
+              15.02
+            ]
+          }
+        },
+        "graph": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 148.0,
+          "wall": 4.062,
+          "fps": 36.93,
+          "mean_p95_ms": {
+            "MFE": [
+              8.98,
+              11.0
+            ],
+            "TF": [
+              3.31,
+              5.55
+            ],
+            "LAC": [
+              6.95,
+              12.94
+            ],
+            "LAD": [
+              5.96,
+              13.79
+            ]
+          }
+        },
+        "both": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 148.0,
+          "wall": 4.115,
+          "fps": 36.45,
+          "mean_p95_ms": {
+            "MFE": [
+              9.42,
+              11.71
+            ],
+            "TF": [
+              3.23,
+              5.31
+            ],
+            "LAC": [
+              7.11,
+              13.19
+            ],
+            "LAD": [
+              5.77,
+              14.12
+            ]
+          }
+        }
+      },
+      "70": {
+        "base": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 148.0,
+          "wall": 2.849,
+          "fps": 52.65,
+          "mean_p95_ms": {
+            "MFE": [
+              9.08,
+              10.87
+            ],
+            "TF": [
+              1.17,
+              2.63
+            ],
+            "LAC": [
+              4.07,
+              10.03
+            ],
+            "LAD": [
+              2.8,
+              12.29
+            ]
+          }
+        },
+        "batch": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 148.0,
+          "wall": 2.804,
+          "fps": 53.5,
+          "mean_p95_ms": {
+            "MFE": [
+              9.4,
+              12.03
+            ],
+            "TF": [
+              1.14,
+              2.5
+            ],
+            "LAC": [
+              4.13,
+              9.74
+            ],
+            "LAD": [
+              2.05,
+              8.83
+            ]
+          }
+        },
+        "graph": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 148.0,
+          "wall": 2.898,
+          "fps": 51.75,
+          "mean_p95_ms": {
+            "MFE": [
+              9.73,
+              12.55
+            ],
+            "TF": [
+              1.26,
+              2.6
+            ],
+            "LAC": [
+              4.62,
+              10.76
+            ],
+            "LAD": [
+              1.71,
+              7.23
+            ]
+          }
+        },
+        "both": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 148.0,
+          "wall": 2.554,
+          "fps": 58.74,
+          "mean_p95_ms": {
+            "MFE": [
+              8.46,
+              10.44
+            ],
+            "TF": [
+              1.27,
+              2.75
+            ],
+            "LAC": [
+              3.79,
+              9.12
+            ],
+            "LAD": [
+              1.61,
+              6.51
+            ]
+          }
+        }
+      },
+      "76": {
+        "base": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 36.0,
+          "wall": 2.044,
+          "fps": 73.39,
+          "mean_p95_ms": {
+            "MFE": [
+              8.4,
+              10.39
+            ],
+            "TF": [
+              0.52,
+              1.14
+            ],
+            "LAC": [
+              2.07,
+              3.64
+            ],
+            "LAD": [
+              0.76,
+              6.77
+            ]
+          }
+        },
+        "batch": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 36.0,
+          "wall": 2.15,
+          "fps": 69.78,
+          "mean_p95_ms": {
+            "MFE": [
+              8.96,
+              11.3
+            ],
+            "TF": [
+              0.5,
+              1.04
+            ],
+            "LAC": [
+              2.29,
+              4.22
+            ],
+            "LAD": [
+              0.51,
+              4.65
+            ]
+          }
+        },
+        "graph": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 36.0,
+          "wall": 2.047,
+          "fps": 73.28,
+          "mean_p95_ms": {
+            "MFE": [
+              8.9,
+              10.92
+            ],
+            "TF": [
+              0.39,
+              0.81
+            ],
+            "LAC": [
+              2.08,
+              3.6
+            ],
+            "LAD": [
+              0.34,
+              3.35
+            ]
+          }
+        },
+        "both": {
+          "read": 152.0,
+          "processed": 150.0,
+          "skipped": 0.0,
+          "detection_frames": 36.0,
+          "wall": 2.021,
+          "fps": 74.21,
+          "mean_p95_ms": {
+            "MFE": [
+              8.58,
+              11.19
+            ],
+            "TF": [
+              0.54,
+              1.37
+            ],
+            "LAC": [
+              2.09,
+              3.63
+            ],
+            "LAD": [
+              0.37,
+              3.65
+            ]
+          }
+        }
+      }
+    },
+    "equal_clip_means": {
+      "base": {
+        "fps": 52.593,
+        "lad_ms": 4.463,
+        "lad_p95_ms": 14.433,
+        "skipped": 0,
+        "skip_pct": 0.0
+      },
+      "batch": {
+        "fps": 52.133,
+        "lad_ms": 3.237,
+        "lad_p95_ms": 9.5,
+        "skipped": 0,
+        "skip_pct": 0.0
+      },
+      "graph": {
+        "fps": 53.987,
+        "lad_ms": 2.67,
+        "lad_p95_ms": 8.123,
+        "skipped": 0,
+        "skip_pct": 0.0
+      },
+      "both": {
+        "fps": 56.467,
+        "lad_ms": 2.583,
+        "lad_p95_ms": 8.093,
+        "skipped": 0,
+        "skip_pct": 0.0
+      }
+    }
+  },
+  "live": {
+    "runs": {
+      "30": {
+        "base": {
+          "read": 452.0,
+          "processed": 384.0,
+          "skipped": 66.0,
+          "detection_frames": 379.0,
+          "wall": 15.066,
+          "fps": 25.49,
+          "mean_p95_ms": {
+            "MFE": [
+              11.16,
+              20.05
+            ],
+            "TF": [
+              2.55,
+              5.11
+            ],
+            "LAC": [
+              6.25,
+              18.02
+            ],
+            "LAD": [
+              11.06,
+              37.03
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            79.55,
+            127.85
+          ],
+          "responsive_ffplay_samples": 64
+        },
+        "batch": {
+          "read": 452.0,
+          "processed": 413.0,
+          "skipped": 37.0,
+          "detection_frames": 407.0,
+          "wall": 15.105,
+          "fps": 27.34,
+          "mean_p95_ms": {
+            "MFE": [
+              11.17,
+              20.09
+            ],
+            "TF": [
+              2.58,
+              5.07
+            ],
+            "LAC": [
+              5.83,
+              16.56
+            ],
+            "LAD": [
+              7.88,
+              19.43
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            72.52,
+            119.1
+          ],
+          "responsive_ffplay_samples": 64
+        },
+        "graph": {
+          "read": 452.0,
+          "processed": 422.0,
+          "skipped": 28.0,
+          "detection_frames": 415.0,
+          "wall": 15.086,
+          "fps": 27.97,
+          "mean_p95_ms": {
+            "MFE": [
+              11.82,
+              21.33
+            ],
+            "TF": [
+              2.62,
+              5.35
+            ],
+            "LAC": [
+              6.48,
+              18.52
+            ],
+            "LAD": [
+              5.15,
+              13.1
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            74.16,
+            115.21
+          ],
+          "responsive_ffplay_samples": 63
+        },
+        "both": {
+          "read": 452.0,
+          "processed": 405.0,
+          "skipped": 45.0,
+          "detection_frames": 398.0,
+          "wall": 15.079,
+          "fps": 26.86,
+          "mean_p95_ms": {
+            "MFE": [
+              11.58,
+              21.86
+            ],
+            "TF": [
+              2.6,
+              5.2
+            ],
+            "LAC": [
+              6.43,
+              18.74
+            ],
+            "LAD": [
+              6.14,
+              19.48
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            68.58,
+            121.34
+          ],
+          "responsive_ffplay_samples": 64
+        }
+      },
+      "70": {
+        "base": {
+          "read": 452.0,
+          "processed": 418.0,
+          "skipped": 32.0,
+          "detection_frames": 257.0,
+          "wall": 15.066,
+          "fps": 27.74,
+          "mean_p95_ms": {
+            "MFE": [
+              11.12,
+              20.32
+            ],
+            "TF": [
+              1.88,
+              4.57
+            ],
+            "LAC": [
+              5.62,
+              16.65
+            ],
+            "LAD": [
+              5.29,
+              25.09
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            66.48,
+            111.67
+          ],
+          "responsive_ffplay_samples": 64
+        },
+        "batch": {
+          "read": 452.0,
+          "processed": 422.0,
+          "skipped": 28.0,
+          "detection_frames": 267.0,
+          "wall": 15.068,
+          "fps": 28.01,
+          "mean_p95_ms": {
+            "MFE": [
+              11.38,
+              20.36
+            ],
+            "TF": [
+              1.93,
+              4.57
+            ],
+            "LAC": [
+              6.31,
+              17.45
+            ],
+            "LAD": [
+              4.05,
+              16.42
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            66.3,
+            114.9
+          ],
+          "responsive_ffplay_samples": 63
+        },
+        "graph": {
+          "read": 452.0,
+          "processed": 424.0,
+          "skipped": 26.0,
+          "detection_frames": 265.0,
+          "wall": 15.078,
+          "fps": 28.12,
+          "mean_p95_ms": {
+            "MFE": [
+              12.39,
+              22.12
+            ],
+            "TF": [
+              2.06,
+              4.56
+            ],
+            "LAC": [
+              7.11,
+              17.87
+            ],
+            "LAD": [
+              2.41,
+              10.15
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            68.86,
+            117.73
+          ],
+          "responsive_ffplay_samples": 64
+        },
+        "both": {
+          "read": 452.0,
+          "processed": 434.0,
+          "skipped": 16.0,
+          "detection_frames": 272.0,
+          "wall": 15.075,
+          "fps": 28.79,
+          "mean_p95_ms": {
+            "MFE": [
+              10.38,
+              20.05
+            ],
+            "TF": [
+              1.93,
+              4.47
+            ],
+            "LAC": [
+              6.09,
+              16.77
+            ],
+            "LAD": [
+              2.57,
+              13.65
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            62.39,
+            108.49
+          ],
+          "responsive_ffplay_samples": 64
+        }
+      },
+      "76": {
+        "base": {
+          "read": 452.0,
+          "processed": 445.0,
+          "skipped": 5.0,
+          "detection_frames": 199.0,
+          "wall": 15.081,
+          "fps": 29.51,
+          "mean_p95_ms": {
+            "MFE": [
+              9.65,
+              18.12
+            ],
+            "TF": [
+              1.08,
+              2.29
+            ],
+            "LAC": [
+              5.21,
+              13.89
+            ],
+            "LAD": [
+              1.35,
+              10.24
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            58.09,
+            94.1
+          ],
+          "responsive_ffplay_samples": 64
+        },
+        "batch": {
+          "read": 452.0,
+          "processed": 444.0,
+          "skipped": 6.0,
+          "detection_frames": 192.0,
+          "wall": 15.064,
+          "fps": 29.47,
+          "mean_p95_ms": {
+            "MFE": [
+              9.73,
+              17.95
+            ],
+            "TF": [
+              1.21,
+              2.83
+            ],
+            "LAC": [
+              5.11,
+              12.58
+            ],
+            "LAD": [
+              1.37,
+              9.7
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            58.78,
+            98.77
+          ],
+          "responsive_ffplay_samples": 64
+        },
+        "graph": {
+          "read": 452.0,
+          "processed": 449.0,
+          "skipped": 1.0,
+          "detection_frames": 204.0,
+          "wall": 15.083,
+          "fps": 29.77,
+          "mean_p95_ms": {
+            "MFE": [
+              9.14,
+              15.78
+            ],
+            "TF": [
+              1.11,
+              2.68
+            ],
+            "LAC": [
+              5.11,
+              14.4
+            ],
+            "LAD": [
+              0.72,
+              5.15
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            58.2,
+            83.49
+          ],
+          "responsive_ffplay_samples": 64
+        },
+        "both": {
+          "read": 452.0,
+          "processed": 449.0,
+          "skipped": 1.0,
+          "detection_frames": 203.0,
+          "wall": 15.079,
+          "fps": 29.78,
+          "mean_p95_ms": {
+            "MFE": [
+              9.67,
+              18.75
+            ],
+            "TF": [
+              1.11,
+              2.57
+            ],
+            "LAC": [
+              5.2,
+              14.31
+            ],
+            "LAD": [
+              0.7,
+              4.75
+            ]
+          },
+          "preview_latency_p50_p95_ms": [
+            57.04,
+            96.07
+          ],
+          "responsive_ffplay_samples": 64
+        }
+      }
+    },
+    "equal_clip_means": {
+      "base": {
+        "fps": 27.58,
+        "lad_ms": 5.9,
+        "lad_p95_ms": 24.12,
+        "skipped": 103,
+        "skip_pct": 7.63,
+        "preview_p95_ms": 111.207
+      },
+      "batch": {
+        "fps": 28.273,
+        "lad_ms": 4.433,
+        "lad_p95_ms": 15.183,
+        "skipped": 71,
+        "skip_pct": 5.259,
+        "preview_p95_ms": 110.923
+      },
+      "graph": {
+        "fps": 28.62,
+        "lad_ms": 2.76,
+        "lad_p95_ms": 9.467,
+        "skipped": 55,
+        "skip_pct": 4.074,
+        "preview_p95_ms": 105.477
+      },
+      "both": {
+        "fps": 28.477,
+        "lad_ms": 3.137,
+        "lad_p95_ms": 12.627,
+        "skipped": 62,
+        "skip_pct": 4.593,
+        "preview_p95_ms": 108.633
+      }
+    }
+  },
+  "dual_smoke": {
+    "read": 82.0,
+    "processed": 80.0,
+    "skipped": 0.0,
+    "detection_frames": 78.0,
+    "wall": 1.988,
+    "fps": 40.25,
+    "mean_p95_ms": {
+      "MFE": [
+        13.28,
+        19.12
+      ],
+      "TF": [
+        4.62,
+        7.39
+      ],
+      "LAC": [
+        17.13,
+        27.84
+      ],
+      "LAD": [
+        10.32,
+        22.36
+      ]
+    }
+  },
+  "unsplit_smoke": {
+    "read": 32.0,
+    "processed": 30.0,
+    "skipped": 0.0,
+    "detection_frames": 28.0,
+    "wall": 0.673,
+    "fps": 44.56,
+    "mean_p95_ms": {
+      "MFE": [
+        8.35,
+        10.1
+      ],
+      "TF": [
+        2.68,
+        5.66
+      ],
+      "LAC": [
+        6.28,
+        12.08
+      ],
+      "LAD": [
+        3.52,
+        8.84
+      ]
+    }
+  }
+}

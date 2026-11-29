@@ -23,6 +23,8 @@
   <arg name="warp_diff_library" default=""/>
   <arg name="enable_lac" default="true"/>
   <arg name="enable_lad" default="true"/>
+  <arg name="lad_batch" default="false"/>
+  <arg name="lad_graph" default="false"/>
   <arg name="confirm_frames" default="$(eval 3 if arg('pipeline_mode') == 'parity' else 0)"/>
   <arg name="limit" default="0"/>
   <arg name="preview" default="true"/>
@@ -55,6 +57,8 @@
     <param name="warp_diff_library" value="$(arg warp_diff_library)" type="str"/>
     <param name="enable_lac" value="$(arg enable_lac)" type="bool"/>
     <param name="enable_lad" value="$(arg enable_lad)" type="bool"/>
+    <param name="lad_batch" value="$(arg lad_batch)" type="bool"/>
+    <param name="lad_graph" value="$(arg lad_graph)" type="bool"/>
     <param name="confirm_frames" value="$(arg confirm_frames)" type="int"/>
     <param name="limit" value="$(arg limit)"/>
     <param name="preview" value="$(arg preview)"/>

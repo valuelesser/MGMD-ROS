@@ -10,6 +10,8 @@
   <arg name="warp_diff_library" default=""/>
   <arg name="enable_lac" default="true"/>
   <arg name="enable_lad" default="true"/>
+  <arg name="lad_batch" default="false"/>
+  <arg name="lad_graph" default="false"/>
   <arg name="dual_stream" default="true"/>
   <arg name="skip_confirmed" default="true"/>
   <arg name="rqt" default="true"/>
@@ -27,6 +29,8 @@
     <arg name="warp_diff_library" value="$(arg warp_diff_library)"/>
     <arg name="enable_lac" value="$(arg enable_lac)"/>
     <arg name="enable_lad" value="$(arg enable_lad)"/>
+    <arg name="lad_batch" value="$(arg lad_batch)"/>
+    <arg name="lad_graph" value="$(arg lad_graph)"/>
     <arg name="compute_lanes" value="$(eval 2 if arg('dual_stream') else 1)"/>
     <arg name="confirm_frames" value="$(eval 3 if arg('skip_confirmed') and arg('enable_lac') and arg('enable_lad') else 0)"/>
     <arg name="warmup_frames" value="12"/>

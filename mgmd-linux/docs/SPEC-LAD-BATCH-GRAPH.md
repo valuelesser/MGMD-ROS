@@ -1,6 +1,6 @@
 # SPEC-LAD-BATCH-GRAPH · LAD 实际候选数组批与单候选 CUDA Graph
 
-版本 0.1.0，2026-11-29。基线为实验分支 `8257d56`。两项由 GPU 常驻 ROS 文件回放路径提供，`track_gpu.launch` 和 `showcase.launch` 均支持，开关默认关闭。
+版本 0.1.1，2026-12-01。两项由 GPU 常驻 ROS 文件回放路径提供，`track_gpu.launch` 和 `showcase.launch` 均支持。当前配置启用 GPU 常驻 LAD 时默认重放单候选 CUDA Graph。批处理默认关闭，使用 `lad_batch:=true` 显式开启。2026-11-29 的分项实验以 `8257d56` 为基线。
 
 | 参数 | 生效方式 |
 |---|---|
@@ -9,15 +9,11 @@
 
 组批裁剪在显存内完成，候选按原顺序做各自的 NMS 并还原坐标。启动时对 2、3、4 三种批大小各预热一次。组批会改变实际的卷积批形状，因此浮点结果可能发生变化。单候选 CUDA Graph 使用原先的 FP32 模型，捕获推理、拆头拼接和 NMS，重放后先复制选中框，再还原坐标。两项可以独立打开或同时使用。
 
-在容器内加载 `scripts/showcase_env.sh` 后，使用独立 ROS master 端口启动单流回放。下例使用当前实验容器中构建的 CUDA 库，Windows 原生预览通过 `preview_ros_native.ps1 -MasterPort 11805 -FrameRate 30000/1001` 接收。
+在容器内运行 `bash scripts/build_cuda_replay.sh` 并加载 `scripts/showcase_env.sh` 后，使用独立 ROS master 端口启动单流回放。下例在默认五项优化之上显式开启 LAD 批处理。Windows 原生预览通过 `preview_ros_native.ps1 -MasterPort 11805 -FrameRate 30000/1001` 接收。
 
 ```bash
 ROS_MASTER_URI=http://127.0.0.1:11805 ROS_IP=127.0.0.1 \
-roslaunch -p 11805 mav_tracker_nodes showcase.launch rqt:=false dual_stream:=false \
-  resident_library:=/tmp/mgmd-current-6d7147a.WDwkk8/resident.so resident_split_head:=true \
-  ransac_graph:=true gray_library:=/tmp/mgmd-mfe-exp-gray.so \
-  morphology_library:=/tmp/mgmd-mfe-motion.so warp_diff_library:=/tmp/mgmd-mfe-motion.so \
-  lad_batch:=true lad_graph:=true
+roslaunch -p 11805 mav_tracker_nodes showcase.launch rqt:=false dual_stream:=false lad_batch:=true
 ```
 
 ## 结果对拍

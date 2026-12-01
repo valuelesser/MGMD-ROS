@@ -15,16 +15,18 @@
   <arg name="pipeline_mode" default="parity"/>
   <arg name="dispatch_idle" default="true"/>
   <arg name="compute_lanes" default="2"/>
-  <arg name="resident_split_head" default="false"/>
-  <arg name="resident_library" default=""/>
-  <arg name="ransac_graph" default="false"/>
-  <arg name="gray_library" default=""/>
-  <arg name="morphology_library" default=""/>
-  <arg name="warp_diff_library" default=""/>
+  <arg name="cuda_library_dir" default="$(optenv MGMD_GPU_LIBRARY_DIR /tmp)"/>
+  <arg name="gpu_optimizations" default="true"/>
+  <arg name="resident_split_head" default="$(arg gpu_optimizations)"/>
+  <arg name="resident_library" default="$(eval arg('cuda_library_dir') + '/mgmd-all-in-gpu.so' if arg('gpu_optimizations') and arg('pipeline_mode') == 'parity' and arg('decoder_backend') == 'opencv' else '')"/>
+  <arg name="ransac_graph" default="$(arg gpu_optimizations)"/>
+  <arg name="gray_library" default="$(eval arg('cuda_library_dir') + '/mgmd-mfe-gray.so' if arg('gpu_optimizations') else '')"/>
+  <arg name="morphology_library" default="$(eval arg('cuda_library_dir') + '/mgmd-mfe-motion.so' if arg('gpu_optimizations') else '')"/>
+  <arg name="warp_diff_library" default="$(eval arg('cuda_library_dir') + '/mgmd-mfe-motion.so' if arg('gpu_optimizations') and arg('warp_backend') == 'opencv' else '')"/>
   <arg name="enable_lac" default="true"/>
   <arg name="enable_lad" default="true"/>
   <arg name="lad_batch" default="false"/>
-  <arg name="lad_graph" default="false"/>
+  <arg name="lad_graph" default="$(eval arg('gpu_optimizations') and bool(arg('resident_library')) and arg('pipeline_mode') == 'parity' and arg('enable_lad'))"/>
   <arg name="confirm_frames" default="$(eval 3 if arg('pipeline_mode') == 'parity' else 0)"/>
   <arg name="limit" default="0"/>
   <arg name="preview" default="true"/>

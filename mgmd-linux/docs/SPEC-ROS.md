@@ -23,12 +23,13 @@
 | **V8** | 阶段一算法与指标保持冻结；`docs/SPEC.md` 1.0.2 仅按用户要求同步 WSL 环境说明，结果基线仍为 1.0.1（§10.13） |
 | **V9** | **每次改动（包括仅修改文档）完成 SPEC 要求的检查并提交后，同步推送到远程 `origin`（`git@github.com:valuelesser/MGMD-ROS.git`）的对应分支。推送后核对远程分支提交与本地一致。若推送失败，报告“已提交、未推送”及原因。强制覆盖远程历史需单独授权。** |
 
-`spec_version: 2.4.21` | `prd_version: 4.2` | `stage1_spec: 1.0.2`（仅环境修订，结果基线仍为 1.0.1）
+`spec_version: 2.4.22` | `prd_version: 4.2` | `stage1_spec: 1.0.2`（仅环境修订，结果基线仍为 1.0.1）
 
 ### 0.1 版本记录
 
 | spec_version | 日期 | commit | 变更摘要 |
 |---|---|---|---|
+| 2.4.22 | 2026-12-01 | 本次提交 | 两个 ROS GPU 回放入口默认启用四项 MFE 优化和 LAD 单候选 CUDA Graph，LAD 批处理可选 |
 | 2.4.21 | 2026-12-01 | 本次提交 | 合入 GPU 优化实验分支，登记关闭 LAD 批处理的五视频单流精度验收 |
 | 2.4.18 | 2026-11-29 | 本次提交 | 增加 CUDA 二值形态学与融合 warp、差分和阈值的实验入口 |
 | 2.4.19 | 2026-11-29 | 本次提交 | 增加 LAD 实际候选数组批和单候选 CUDA Graph |
@@ -384,6 +385,8 @@ PRD §11.7 给了 32 天总工时（含 8 天多目标扩展）。实际执行�
 ---
 
 ## 8. 修正记录（每轮必填）
+
+- 2026-12-01（2.4.22）`track_gpu.launch` 和 `showcase.launch` 的默认 GPU 路径启用 RANSAC CUDA Graph、融合灰度、二值形态学、融合 warp 差分阈值及 LAD 单候选 CUDA Graph，并使用 GPU 常驻和 LAD 拆头。LAD 批处理可用 `lad_batch:=true` 开启，默认关闭。选择 legacy 或其他解码后端时不默认启用 GPU 常驻；选择其他 warp 后端时不默认启用融合 warp；关闭 LAD 时不默认启用 LAD Graph。`gpu_optimizations:=false` 恢复上一版默认路径。部署步骤见 [展示说明](../README-showcase.md)。在隔离的 Noetic 容器重新构建 CUDA 库后，验证双流、单流、显式批处理、关闭 LAD 和回退五种配置，每轮均处理全部 40 个窗口。[启动验收摘要](../outputs/tables/gpu_replay_defaults_20261201.json)
 
 - 2026-12-01（2.4.21）合入 `37c4100`。以 `6d7147a` 为基线，在 phantom30、phantom70、phantom76、phantom58、phantom63 上完成两侧单流固定派发、1080p 全片回放。候选启用 RANSAC CUDA Graph、融合灰度、二值形态学、融合 warp 差分阈值及 LAD 单候选 CUDA Graph，并关闭 LAD 批处理。十轮均无跳窗。采用 IoU 0.25 匈牙利一对一匹配，逐片与微平均的 P、R、F1 均满足最多下降 0.50 个百分点的门槛。逐片最大跌幅约 0.06 个百分点，微平均 F1 为 69.25% → 69.29%。[逐片验收摘要](../outputs/tables/single_stream_five_optimizations_20261201.json)
 

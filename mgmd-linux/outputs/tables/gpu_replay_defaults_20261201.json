@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-01",
+  "environment": "mgmd-ros / ROS Noetic / NVIDIA GeForce RTX 3050 Laptop GPU",
+  "video": "phantom30",
+  "resolution": [1920, 1080],
+  "decoder_leading_frames": 25,
+  "realtime": false,
+  "frames_read_per_run": 42,
+  "windows_processed_per_run": 40,
+  "windows_skipped_per_run": 0,
+  "parameter_checks": [
+    "track_gpu default",
+    "showcase default",
+    "showcase enable_lad:=false",
+    "showcase gpu_optimizations:=false",
+    "track_gpu pipeline_mode:=legacy warp_backend:=torch",
+    "track_gpu alternate decoder",
+    "showcase lad_batch:=true"
+  ],
+  "runs": [
+    {"launch": "showcase.launch", "compute_lanes": 2, "mfe_optimizations": true, "lad_graph": true, "lad_batch": false},
+    {"launch": "track_gpu.launch", "compute_lanes": 1, "mfe_optimizations": true, "lad_graph": true, "lad_batch": false},
+    {"launch": "showcase.launch", "compute_lanes": 1, "mfe_optimizations": true, "lad_graph": true, "lad_batch": true},
+    {"launch": "showcase.launch", "compute_lanes": 1, "mfe_optimizations": true, "lad_graph": false, "lad_batch": false, "enable_lad": false},
+    {"launch": "showcase.launch", "compute_lanes": 1, "mfe_optimizations": false, "lad_graph": false, "lad_batch": false, "gpu_optimizations": false}
+  ],
+  "full_video_accuracy": "single_stream_five_optimizations_20261201.json"
+}

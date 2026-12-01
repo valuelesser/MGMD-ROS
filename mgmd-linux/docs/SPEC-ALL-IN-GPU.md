@@ -1,6 +1,6 @@
 # GPU 常驻计算实验
 
-`spec_version: 0.1.7` · `branch: master` · 原实验分支 `exp/all-in-gpu` · 2026-11-25
+`spec_version: 0.1.8` · `branch: master` · 原实验分支 `exp/all-in-gpu` · 2026-12-01
 
 ## 目标和维护
 
@@ -33,12 +33,11 @@
 
 ```bash
 source scripts/showcase_env.sh
-/usr/local/cuda/bin/nvcc --shared -Xcompiler -fPIC --fmad=false -O3 -arch=sm_86 \
-  mgmd_onnx/resident_ops.cu -o /tmp/mgmd-all-in-gpu.so
-roslaunch mav_tracker_nodes showcase.launch resident_library:=/tmp/mgmd-all-in-gpu.so resident_split_head:=true
+bash scripts/build_cuda_replay.sh
+roslaunch mav_tracker_nodes showcase.launch
 ```
 
-Windows 原生预览使用本分支 `mgmd-linux/scripts/showcase.ps1`，传入同样两个 launch 参数。省略 `resident_split_head` 即保留原 LAD 输出头；省略两个参数即使用原计算路径。Linux/ROS 的 rqt 或 Windows 原生预览均使用原有 1920×1080 BGR 图像话题。
+Windows 原生预览使用本分支 `mgmd-linux/scripts/showcase.ps1`。GPU 常驻及 LAD 拆头默认开启，传 `resident_split_head:=false` 使用原 LAD 输出头。传 `gpu_optimizations:=false` 可恢复启用这批默认项前的计算路径。Linux/ROS 的 rqt 或 Windows 原生预览均使用原有 1920×1080 BGR 图像话题。
 
 ```bash
 gcc -shared -fPIC scripts/resident_copy_audit.c -ldl -o /tmp/allgpu-copy-hook.so
@@ -209,3 +208,7 @@ pwsh -File .\scripts\showcase.ps1 -MasterPort 11577 dual_stream:=true resident_l
 | 双流预览 | 1199 | 41.67 | 36.49 | 81.03 | 96.17 |
 
 [相邻帧实测摘要](../outputs/master_output_interval_20261125/_summary.json)
+
+## 0.1.8 回放默认配置
+
+两个 ROS GPU 回放入口默认使用 GPU 常驻及 LAD 拆头，为 LAD 单候选 CUDA Graph 提供运行路径。LAD 批处理继续由 `lad_batch:=true` 单独选择。单流、双流及回退路径均通过短片启动验证。[启动验收摘要](../outputs/tables/gpu_replay_defaults_20261201.json)

@@ -1,6 +1,6 @@
 # SPEC-MFE-GRAPH-GRAY · RANSAC CUDA Graph 与融合灰度
 
-`spec_version: 0.2.0` · `branch: exp/mfe-ransac-graph-fused-gray` · `base: 6d7147a`
+`spec_version: 0.2.1` · `branch: master` · 实验基线 `6d7147a`
 
 ## 0. 维护
 
@@ -10,7 +10,7 @@
 
 - `ransac_graph:=true` 在每个 MFE 实例初始化时为 FP64 单应拟合预热并捕获 CUDA Graph。每个方向在所属计算流上复制 LK 点和状态到固定输入缓冲区，重放后按同流顺序提交 warp，下一次重放才复用输出地址。
 - `gray_library:=<共享库路径>` 在派发流上把打包 BGR 转成灰度。内核接受实际行步长，保持原整数权重与舍入规则，沿用窗口缓存。其他张量布局使用原 Torch 转换。
-- `showcase.launch` 和 `track_gpu.launch` 都接受这两个参数。默认值分别为 `false` 和空字符串。单流和双流的 MFE 实例分别拥有自己的图和固定缓冲区。
+- `showcase.launch` 和 `track_gpu.launch` 默认启用 RANSAC CUDA Graph 和融合灰度。单流和双流的 MFE 实例分别拥有自己的图和固定缓冲区。部署后运行 `bash scripts/build_cuda_replay.sh`，两入口从 `cuda_library_dir` 加载默认 CUDA 库。
 
 ```bash
 source scripts/showcase_env.sh
@@ -62,12 +62,13 @@ python3 scripts/verify_mfe_optimizations.py \
 |---|---|---|---|
 | 2026-11-29 | 0.1.0 | 将 RANSAC CUDA Graph 和融合灰度接入 ROS GPU 文件回放 | 固定窗口逐元素对拍、分项计时与实时预览 |
 | 2026-11-29 | 0.2.0 | 加入二值形态学及融合 warp、差分和阈值 | 边界与插值对拍、三个视频固定窗口及实时预览 |
+| 2026-12-01 | 0.2.1 | 两个 ROS 回放入口默认启用四项 MFE 优化 | 五视频单流精度验收见 [SPEC-ROS §8](SPEC-ROS.md#8-修正记录每轮必填) |
 
 ## 4. 二值形态学与融合运动掩膜
 
 - `morphology_library` 启用 CUDA 二值开闭运算。奇数矩形邻域拆成水平和垂直邻域，连续同类运算合并半径，图像外按原池化的中性值处理。默认配置从八次全图浮点池化变为六次全图字节运算。
 - `warp_diff_library` 启用融合 warp 与差分。内核按 Torch 的 FP32 坐标计算顺序和 OpenCV CUDA 的双线性取整计算像素，写入绝对差和有效位。图像外取零，越界差分仍进入原自适应均值。每块写一个部分和，归约后进行阈值判断与可选的 5×5 多数判定。当前支持 OpenCV warp 和关闭或 5×5 中值滤波。
-- 两个参数可单独传给 `track_gpu.launch` 和 `showcase.launch`，默认均为空字符串。两者使用同一个共享库。
+- 两个参数可单独传给 `track_gpu.launch` 和 `showcase.launch`，默认使用同一个共享库 `mgmd-mfe-motion.so`。当 `track_gpu.launch` 选择其他 warp 后端时，默认关闭融合 warp。要恢复此前的 MFE 默认路径，使用 `gpu_optimizations:=false`。
 
 ```bash
 source scripts/showcase_env.sh

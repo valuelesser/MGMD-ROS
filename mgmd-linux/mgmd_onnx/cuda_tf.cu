@@ -209,20 +209,21 @@ __global__ void costs(Workspace w, const Box *detections, bool secondary)
 {
     if (w.ctl->error)
         return;
-    const int p = blockIdx.x * blockDim.x + threadIdx.x;
     const int rows = w.ctl->rows, cols = w.ctl->cols;
-    if (p >= rows * cols)
-        return;
     const bool transpose = cols < rows;
-    const int row = transpose ? p % rows : p / cols;
-    const int col = transpose ? p / rows : p % cols;
-    const Box a = w.predictions[w.row_map[row]], b = detections[w.col_map[col]];
-    if (secondary) {
-        const double radius = diagonal(a) + diagonal(b); // association factor 2.0
-        const double d = radius > 0 ? center_distance(a, b) / radius : CUDART_INF;
-        w.cost[p] = d <= 1 ? d : 1e6;
-    } else {
-        w.cost[p] = -overlap(a, b);
+    const int pair_count = rows * cols;
+    const int stride = gridDim.x * blockDim.x;
+    for (int pair = blockIdx.x * blockDim.x + threadIdx.x; pair < pair_count; pair += stride) {
+        const int row = transpose ? pair % rows : pair / cols;
+        const int col = transpose ? pair / rows : pair % cols;
+        const Box a = w.predictions[w.row_map[row]], b = detections[w.col_map[col]];
+        if (secondary) {
+            const double radius = diagonal(a) + diagonal(b); // association factor 2.0
+            const double d = radius > 0 ? center_distance(a, b) / radius : CUDART_INF;
+            w.cost[pair] = d <= 1 ? d : 1e6;
+        } else {
+            w.cost[pair] = -overlap(a, b);
+        }
     }
 }
 
@@ -468,7 +469,7 @@ extern "C" int mgmd_tf_step(
     const int threads = 128;
     const int width = w.track_capacity > w.det_capacity ? w.track_capacity : w.det_capacity;
     const int grid = (width + threads - 1) / threads;
-    const int pairs = (w.track_capacity * w.det_capacity + threads - 1) / threads;
+    const int pairs = min(256, (w.track_capacity * w.det_capacity + threads - 1) / threads);
     begin<<<1, 1, 0, stream>>>(w, count, supplied, out);
     predict_and_map<<<grid, threads, 0, stream>>>(w, frame);
     costs<<<pairs, threads, 0, stream>>>(w, boxes, false);

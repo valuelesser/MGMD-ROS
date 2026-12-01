@@ -1,0 +1,443 @@
+{
+  "date": "2026-11-29",
+  "base_commit": "6d7147a",
+  "branch": "exp/mfe-ransac-graph-fused-gray",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "configuration": {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "warmup_windows": 12,
+    "confirm_frames": 3,
+    "primary_lanes": 1,
+    "resident": true,
+    "lad_split_head": true,
+    "leading_frames": {
+      "phantom30": 25,
+      "phantom70": 0,
+      "phantom76": 0
+    }
+  },
+  "equivalence": {
+    "windows_by_video": {
+      "phantom30": 40,
+      "phantom70": 40,
+      "phantom76": 40
+    },
+    "identical": [
+      "gray",
+      "motion masks",
+      "candidate boxes",
+      "scores",
+      "counts"
+    ],
+    "padded_bgr_gray_exact": true
+  },
+  "dual_lane_smoke": {
+    "video": "phantom30",
+    "processed": 30,
+    "skipped": 0,
+    "ransac_graph": true,
+    "fused_gray": true
+  },
+  "legacy_smoke": {
+    "video": "phantom30",
+    "processed": 12,
+    "skipped": 0,
+    "ransac_graph": true,
+    "fused_gray": true
+  },
+  "fixed": {
+    "realtime": false,
+    "windows_per_video_and_mode": 150,
+    "means_per_video": {
+      "base": {
+        "fps": 31.063,
+        "mfe_ms": 22.377,
+        "ransac_ms": 6.711,
+        "gray_ms": 1.518
+      },
+      "graph": {
+        "fps": 35.107,
+        "mfe_ms": 19.15,
+        "ransac_ms": 2.622,
+        "gray_ms": 1.511
+      },
+      "gray": {
+        "fps": 32.34,
+        "mfe_ms": 20.95,
+        "ransac_ms": 6.683,
+        "gray_ms": 0.243
+      },
+      "both": {
+        "fps": 35.623,
+        "mfe_ms": 18.11,
+        "ransac_ms": 2.505,
+        "gray_ms": 0.226
+      }
+    },
+    "runs": [
+      {
+        "video": "phantom30",
+        "mode": "base",
+        "ransac_graph": false,
+        "fused_gray": false,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 148,
+        "wall_s": 6.356,
+        "fps": 23.6,
+        "mfe_ms": 22.75,
+        "mfe_p95_ms": 25.47,
+        "ransac_ms": 6.768,
+        "gray_ms": 1.516
+      },
+      {
+        "video": "phantom30",
+        "mode": "both",
+        "ransac_graph": true,
+        "fused_gray": true,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 148,
+        "wall_s": 5.711,
+        "fps": 26.26,
+        "mfe_ms": 18.5,
+        "mfe_p95_ms": 19.35,
+        "ransac_ms": 2.455,
+        "gray_ms": 0.192
+      },
+      {
+        "video": "phantom30",
+        "mode": "graph",
+        "ransac_graph": true,
+        "fused_gray": false,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 148,
+        "wall_s": 5.875,
+        "fps": 25.53,
+        "mfe_ms": 19.68,
+        "mfe_p95_ms": 20.54,
+        "ransac_ms": 2.545,
+        "gray_ms": 1.51
+      },
+      {
+        "video": "phantom30",
+        "mode": "gray",
+        "ransac_graph": false,
+        "fused_gray": true,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 148,
+        "wall_s": 6.222,
+        "fps": 24.11,
+        "mfe_ms": 21.5,
+        "mfe_p95_ms": 24.22,
+        "ransac_ms": 6.804,
+        "gray_ms": 0.285
+      },
+      {
+        "video": "phantom70",
+        "mode": "base",
+        "ransac_graph": false,
+        "fused_gray": false,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 148,
+        "wall_s": 4.67,
+        "fps": 32.12,
+        "mfe_ms": 22.18,
+        "mfe_p95_ms": 25.55,
+        "ransac_ms": 6.736,
+        "gray_ms": 1.514
+      },
+      {
+        "video": "phantom70",
+        "mode": "both",
+        "ransac_graph": true,
+        "fused_gray": true,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 148,
+        "wall_s": 4.234,
+        "fps": 35.43,
+        "mfe_ms": 18.24,
+        "mfe_p95_ms": 19.54,
+        "ransac_ms": 2.592,
+        "gray_ms": 0.263
+      },
+      {
+        "video": "phantom70",
+        "mode": "graph",
+        "ransac_graph": true,
+        "fused_gray": false,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 148,
+        "wall_s": 4.128,
+        "fps": 36.33,
+        "mfe_ms": 18.92,
+        "mfe_p95_ms": 19.95,
+        "ransac_ms": 2.429,
+        "gray_ms": 1.528
+      },
+      {
+        "video": "phantom70",
+        "mode": "gray",
+        "ransac_graph": false,
+        "fused_gray": true,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 148,
+        "wall_s": 4.632,
+        "fps": 32.38,
+        "mfe_ms": 21.21,
+        "mfe_p95_ms": 24.55,
+        "ransac_ms": 7.161,
+        "gray_ms": 0.206
+      },
+      {
+        "video": "phantom76",
+        "mode": "base",
+        "ransac_graph": false,
+        "fused_gray": false,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 36,
+        "wall_s": 4.003,
+        "fps": 37.47,
+        "mfe_ms": 22.2,
+        "mfe_p95_ms": 24.98,
+        "ransac_ms": 6.628,
+        "gray_ms": 1.525
+      },
+      {
+        "video": "phantom76",
+        "mode": "both",
+        "ransac_graph": true,
+        "fused_gray": true,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 36,
+        "wall_s": 3.32,
+        "fps": 45.18,
+        "mfe_ms": 17.59,
+        "mfe_p95_ms": 18.47,
+        "ransac_ms": 2.469,
+        "gray_ms": 0.224
+      },
+      {
+        "video": "phantom76",
+        "mode": "graph",
+        "ransac_graph": true,
+        "fused_gray": false,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 36,
+        "wall_s": 3.452,
+        "fps": 43.46,
+        "mfe_ms": 18.85,
+        "mfe_p95_ms": 19.77,
+        "ransac_ms": 2.892,
+        "gray_ms": 1.496
+      },
+      {
+        "video": "phantom76",
+        "mode": "gray",
+        "ransac_graph": false,
+        "fused_gray": true,
+        "read": 152,
+        "processed": 150,
+        "skipped": 0,
+        "detections": 36,
+        "wall_s": 3.701,
+        "fps": 40.53,
+        "mfe_ms": 20.14,
+        "mfe_p95_ms": 22.39,
+        "ransac_ms": 6.083,
+        "gray_ms": 0.238
+      }
+    ]
+  },
+  "realtime": {
+    "source_rate": "30000/1001",
+    "viewer": "Windows native FFplay",
+    "means_per_video_except_pooled_skip_rate": {
+      "base": {
+        "fps": 22.094,
+        "mfe_ms": 27.7,
+        "ransac_ms": 9.534,
+        "gray_ms": 2.447,
+        "skip_pct": 26.967,
+        "mean_preview_p95_ms": 134.858
+      },
+      "both": {
+        "fps": 24.968,
+        "mfe_ms": 20.897,
+        "ransac_ms": 2.836,
+        "gray_ms": 0.442,
+        "skip_pct": 17.172,
+        "mean_preview_p95_ms": 125.976
+      }
+    },
+    "runs": [
+      {
+        "video": "phantom30",
+        "mode": "base",
+        "ransac_graph": false,
+        "fused_gray": false,
+        "read": 1498,
+        "processed": 1035,
+        "skipped": 461,
+        "detections": 830,
+        "wall_s": 50.004,
+        "fps": 20.7,
+        "ros_preview_latency_ms": {
+          "mean": 104.697,
+          "n": 1035,
+          "p50": 102.802,
+          "p90": 133.141,
+          "p95": 140.577
+        },
+        "mfe_ms": 27.89,
+        "mfe_p95_ms": 38.84,
+        "ransac_ms": 9.243,
+        "gray_ms": 2.576,
+        "preview_responsive_samples": 194
+      },
+      {
+        "video": "phantom30",
+        "mode": "both",
+        "ransac_graph": true,
+        "fused_gray": true,
+        "read": 1498,
+        "processed": 1200,
+        "skipped": 296,
+        "detections": 985,
+        "wall_s": 50.003,
+        "fps": 24,
+        "ros_preview_latency_ms": {
+          "mean": 95.897,
+          "n": 1200,
+          "p50": 93.889,
+          "p90": 122.418,
+          "p95": 132.787
+        },
+        "mfe_ms": 20.87,
+        "mfe_p95_ms": 28.58,
+        "ransac_ms": 2.803,
+        "gray_ms": 0.392,
+        "preview_responsive_samples": 194
+      },
+      {
+        "video": "phantom70",
+        "mode": "base",
+        "ransac_graph": false,
+        "fused_gray": false,
+        "read": 1349,
+        "processed": 943,
+        "skipped": 404,
+        "detections": 717,
+        "wall_s": 45.054,
+        "fps": 20.93,
+        "ros_preview_latency_ms": {
+          "mean": 101.688,
+          "n": 943,
+          "p50": 101.996,
+          "p90": 130.8,
+          "p95": 138.56
+        },
+        "mfe_ms": 27.58,
+        "mfe_p95_ms": 38.87,
+        "ransac_ms": 9.47,
+        "gray_ms": 2.529,
+        "preview_responsive_samples": 176
+      },
+      {
+        "video": "phantom70",
+        "mode": "both",
+        "ransac_graph": true,
+        "fused_gray": true,
+        "read": 1349,
+        "processed": 1079,
+        "skipped": 268,
+        "detections": 817,
+        "wall_s": 45.008,
+        "fps": 23.97,
+        "ros_preview_latency_ms": {
+          "mean": 92.1,
+          "n": 1079,
+          "p50": 92.75,
+          "p90": 119.929,
+          "p95": 128.145
+        },
+        "mfe_ms": 20.61,
+        "mfe_p95_ms": 28.64,
+        "ransac_ms": 2.888,
+        "gray_ms": 0.464,
+        "preview_responsive_samples": 176
+      },
+      {
+        "video": "phantom76",
+        "mode": "base",
+        "ransac_graph": false,
+        "fused_gray": false,
+        "read": 1049,
+        "processed": 863,
+        "skipped": 184,
+        "detections": 499,
+        "wall_s": 35.004,
+        "fps": 24.65,
+        "ros_preview_latency_ms": {
+          "mean": 90.9,
+          "n": 863,
+          "p50": 91.958,
+          "p90": 118.989,
+          "p95": 125.438
+        },
+        "mfe_ms": 27.63,
+        "mfe_p95_ms": 41.05,
+        "ransac_ms": 9.889,
+        "gray_ms": 2.236,
+        "preview_responsive_samples": 138
+      },
+      {
+        "video": "phantom76",
+        "mode": "both",
+        "ransac_graph": true,
+        "fused_gray": true,
+        "read": 1049,
+        "processed": 943,
+        "skipped": 104,
+        "detections": 555,
+        "wall_s": 35.015,
+        "fps": 26.93,
+        "ros_preview_latency_ms": {
+          "mean": 84.149,
+          "n": 943,
+          "p50": 84.548,
+          "p90": 110.926,
+          "p95": 116.996
+        },
+        "mfe_ms": 21.21,
+        "mfe_p95_ms": 29.39,
+        "ransac_ms": 2.818,
+        "gray_ms": 0.471,
+        "preview_responsive_samples": 138
+      }
+    ]
+  }
+}

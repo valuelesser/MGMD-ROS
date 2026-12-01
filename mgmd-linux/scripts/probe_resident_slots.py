@@ -11,9 +11,8 @@ from mgmd import config
 from mgmd_onnx.cuda_buf_ccl import BufCcl
 from mgmd_onnx.cuda_opencv_decoder import OpenCvCudaDecoder
 from mgmd_onnx.cuda_pipeline import CudaPipeline, cuda_model
-from mgmd_onnx.resident_lad import combine_heads, split_heads
+from mgmd_onnx.resident_lad import batch_model, combine_heads, split_heads
 from mgmd_onnx.resident_ops import ResidentOps
-from probe_resident_batches import batch_model
 from verify_resident import controlled_sessions
 
 

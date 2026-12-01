@@ -48,10 +48,14 @@ roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate
 | `dual_stream` | true | 两条计算流共享一套按序更新的 TF；false 将灰度、MFE、TF 和模型放到一条计算流 |
 | `resident_library` | 空 | 指定容器内的 GPU 常驻 CUDA 库，启用设备计数、GPU 确认缓存及 GPU NMS |
 | `resident_split_head` | false | 启用 GPU 常驻路径时，使用拆分的 LAD 输出头 |
+| `lad_batch` | false | GPU 常驻 LAD 按当前视频窗口的实际候选数提交批次，单批最多 4 个 |
+| `lad_graph` | false | GPU 常驻 LAD 对单候选推理及后处理重放 CUDA Graph |
 | `skip_confirmed` | true | 同一 ID 在三个连续源帧都有 LAD 检出后，后续可用当前 TF 框和最近一次 LAD 置信度。仅当两级模型都开启时生效；false 让所有 TF 候选继续走启用的模型 |
 | `video`、`rate` | `/data/videos/phantom30.mp4`、29.97002997 Hz | 填容器内视频路径及该视频源帧率；rate 控制播放节拍 |
 | `decoder_leading_frames` | 默认视频 25，其他路径 0 | 对齐此前 phantom30 的测试区间；填 0 可从解码器第一帧开始 |
 | `realtime`、`limit` | true、0 | 实时模式会跳过已错过播放期限的窗口；false 顺序处理全部窗口。limit 限制读入帧数，0 表示读到结尾 |
+
+[LAD 配置、结果对拍与性能对照](docs/SPEC-LAD-BATCH-GRAPH.md)
 
 **怎样读检测结果。** `/mav/detections` 的 `source=lad` 表示 LAD 输出的精修框与置信度。只开 LAC 时，`source=lac` 使用 TF 框和 LAC 的分类概率。两级都关时，`source=tf` 使用 TF 框，置信度 0 表示没有模型评分。两级都开且复用已确认轨迹时，`source=tf` 使用最近 LAD 置信度。已确认的 ID 从有序输出中消失后要重新确认；已派发的窗口可能仍做一次推理。关闭模型的阶段耗时显示为 0。
 

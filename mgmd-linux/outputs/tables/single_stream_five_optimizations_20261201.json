@@ -1,0 +1,212 @@
+{
+  "master": "6d7147a",
+  "candidate": "37c4100",
+  "iou": 0.25,
+  "tolerance": 0.005,
+  "clips": {
+    "phantom30": {
+      "frames": 1498,
+      "scores": {
+        "master": {
+          "tp": 1205,
+          "fp": 203,
+          "fn": 293,
+          "precision": 0.8558238636363636,
+          "recall": 0.8044058744993324,
+          "f1": 0.8293186510667584,
+          "processed": 1496,
+          "skipped": 0
+        },
+        "optimized": {
+          "tp": 1205,
+          "fp": 204,
+          "fn": 293,
+          "precision": 0.8552164655784245,
+          "recall": 0.8044058744993324,
+          "f1": 0.8290333677330581,
+          "processed": 1496,
+          "skipped": 0
+        }
+      },
+      "delta": {
+        "optimized": {
+          "precision": -0.0006073980579391902,
+          "recall": 0.0,
+          "f1": -0.00028528333370025916
+        }
+      }
+    },
+    "phantom70": {
+      "frames": 1349,
+      "scores": {
+        "master": {
+          "tp": 987,
+          "fp": 133,
+          "fn": 362,
+          "precision": 0.88125,
+          "recall": 0.7316530763528539,
+          "f1": 0.7995139732685297,
+          "processed": 1347,
+          "skipped": 0
+        },
+        "optimized": {
+          "tp": 987,
+          "fp": 133,
+          "fn": 362,
+          "precision": 0.88125,
+          "recall": 0.7316530763528539,
+          "f1": 0.7995139732685297,
+          "processed": 1347,
+          "skipped": 0
+        }
+      },
+      "delta": {
+        "optimized": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    },
+    "phantom76": {
+      "frames": 1049,
+      "scores": {
+        "master": {
+          "tp": 586,
+          "fp": 39,
+          "fn": 458,
+          "precision": 0.9376,
+          "recall": 0.5613026819923371,
+          "f1": 0.7022168963451169,
+          "processed": 1047,
+          "skipped": 0
+        },
+        "optimized": {
+          "tp": 586,
+          "fp": 39,
+          "fn": 458,
+          "precision": 0.9376,
+          "recall": 0.5613026819923371,
+          "f1": 0.7022168963451169,
+          "processed": 1047,
+          "skipped": 0
+        }
+      },
+      "delta": {
+        "optimized": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    },
+    "phantom58": {
+      "frames": 2218,
+      "scores": {
+        "master": {
+          "tp": 1374,
+          "fp": 104,
+          "fn": 844,
+          "precision": 0.9296346414073072,
+          "recall": 0.6194770063119928,
+          "f1": 0.7435064935064936,
+          "processed": 2216,
+          "skipped": 0
+        },
+        "optimized": {
+          "tp": 1375,
+          "fp": 104,
+          "fn": 843,
+          "precision": 0.9296822177146721,
+          "recall": 0.6199278629395852,
+          "f1": 0.7438463619150663,
+          "processed": 2216,
+          "skipped": 0
+        }
+      },
+      "delta": {
+        "optimized": {
+          "precision": 4.757630736484941E-05,
+          "recall": 0.00045085662759247747,
+          "f1": 0.0003398684085726966
+        }
+      }
+    },
+    "phantom63": {
+      "frames": 1799,
+      "scores": {
+        "master": {
+          "tp": 595,
+          "fp": 576,
+          "fn": 1204,
+          "precision": 0.5081127241673783,
+          "recall": 0.33073929961089493,
+          "f1": 0.4006734006734007,
+          "processed": 1797,
+          "skipped": 0
+        },
+        "optimized": {
+          "tp": 594,
+          "fp": 566,
+          "fn": 1205,
+          "precision": 0.5120689655172413,
+          "recall": 0.330183435241801,
+          "f1": 0.4014869888475836,
+          "processed": 1797,
+          "skipped": 0
+        }
+      },
+      "delta": {
+        "optimized": {
+          "precision": 0.003956241349863054,
+          "recall": -0.0005558643690939391,
+          "f1": 0.0008135881741829221
+        }
+      }
+    }
+  },
+  "micro": {
+    "master": {
+      "tp": 4747,
+      "fp": 1055,
+      "fn": 3161,
+      "precision": 0.818166149603585,
+      "recall": 0.6002781992918563,
+      "f1": 0.6924872355944566
+    },
+    "optimized": {
+      "tp": 4747,
+      "fp": 1046,
+      "fn": 3161,
+      "precision": 0.8194372518556879,
+      "recall": 0.6002781992918563,
+      "f1": 0.6929421210130647
+    }
+  },
+  "micro_delta": {
+    "optimized": {
+      "precision": 0.001271102252102918,
+      "recall": 0.0,
+      "f1": 0.0004548854186081641
+    }
+  },
+  "complete": true,
+  "within_tolerance": true,
+  "settings": {
+    "resolution": "1920x1080",
+    "compute_lanes": 1,
+    "dispatch_idle": false,
+    "realtime": false,
+    "preview": false,
+    "warmup_frames": 12,
+    "confirm_frames": 3,
+    "gpu_resident": true,
+    "resident_split_head": true,
+    "ransac_graph": true,
+    "fused_gray": true,
+    "binary_morphology": true,
+    "warp_diff": true,
+    "lad_graph": true,
+    "lad_batch": false
+  }
+}

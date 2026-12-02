@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-02",
+  "environment": "mgmd-ros / ROS Noetic / NVIDIA GeForce RTX 3050 Laptop GPU",
+  "video": "phantom30",
+  "resolution": [1920, 1080],
+  "source_rate": "30000/1001",
+  "decoder_leading_frames": 25,
+  "warmup_windows": 12,
+  "compute_lanes": 1,
+  "dispatch_idle": false,
+  "gpu_optimizations": true,
+  "lad_batch": false,
+  "ros_preview_published": true,
+  "preview_viewer_attached": false,
+  "frames_read_per_run": 1498,
+  "source_windows_per_run": 1496,
+  "runs": {
+    "unlimited": {
+      "command": "roslaunch mav_tracker_nodes showcase.launch rqt:=false realtime:=false",
+      "processed": 1496,
+      "skipped": 0,
+      "wall_seconds": 35.777,
+      "processing_fps": 41.82,
+      "mean_stage_ms": {"mfe": 8.12, "tf": 2.28, "lac": 3.16, "lad": 4.97}
+    },
+    "realtime": {
+      "command": "roslaunch mav_tracker_nodes showcase.launch rqt:=false",
+      "processed": 1422,
+      "skipped": 74,
+      "wall_seconds": 49.968,
+      "processing_fps": 28.46,
+      "source_to_preview_publish_ms": {"p50": 55.04, "p95": 71.19},
+      "mean_stage_ms": {"mfe": 7.97, "tf": 2.15, "lac": 3.44, "lad": 4.67}
+    }
+  }
+}

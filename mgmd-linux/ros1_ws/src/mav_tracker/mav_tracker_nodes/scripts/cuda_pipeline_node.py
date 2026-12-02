@@ -129,7 +129,7 @@ def main():
             raise ValueError("Independent LAC/LAD switches require parity mode")
         confirm_frames = 0
     detection_source = "lad" if enable_lad else ("lac" if enable_lac else "tf")
-    compute_lanes = get("~compute_lanes", 2)
+    compute_lanes = get("~compute_lanes", 1 if mode == "parity" else 2)
     if compute_lanes not in (1, 2) or (compute_lanes == 1 and mode != "parity"):
         raise ValueError("compute_lanes=1 requires parity mode; parity supports one or two lanes")
     if confirm_frames < 0 or (confirm_frames and (mode != "parity" or confirm_frames < 2)):
@@ -244,7 +244,7 @@ def main():
         started = time.perf_counter()
         startup_processed = 0
         first_publish_ms = None
-        dispatch_idle = parity is not None and get("~dispatch_idle", True)
+        dispatch_idle = parity is not None and get("~dispatch_idle", compute_lanes == 2)
         dispatch_stats = defaultdict(float)
         source_bins = (defaultdict(float) if wall_bins is not None else None) if dispatch_idle else wall_bins
         windows = ready_windows(decoder, first, limit, started, source_rate, realtime,

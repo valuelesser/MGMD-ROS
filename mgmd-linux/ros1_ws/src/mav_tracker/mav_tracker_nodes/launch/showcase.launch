@@ -14,7 +14,7 @@
   <arg name="enable_lad" default="true"/>
   <arg name="lad_batch" default="false"/>
   <arg name="lad_graph" default="$(eval arg('gpu_optimizations') and bool(arg('resident_library')) and arg('enable_lad'))"/>
-  <arg name="dual_stream" default="true"/>
+  <arg name="dual_stream" default="false"/>
   <arg name="skip_confirmed" default="true"/>
   <arg name="rqt" default="true"/>
   <arg name="realtime" default="true"/>

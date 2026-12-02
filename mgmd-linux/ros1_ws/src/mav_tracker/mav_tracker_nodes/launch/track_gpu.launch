@@ -13,8 +13,8 @@
   <arg name="profile_wall" default="false"/>
   <arg name="warp_backend" default="opencv"/>
   <arg name="pipeline_mode" default="parity"/>
-  <arg name="dispatch_idle" default="true"/>
-  <arg name="compute_lanes" default="2"/>
+  <arg name="compute_lanes" default="$(eval 1 if arg('pipeline_mode') == 'parity' else 2)"/>
+  <arg name="dispatch_idle" default="$(eval arg('compute_lanes') == 2)"/>
   <arg name="cuda_library_dir" default="$(optenv MGMD_GPU_LIBRARY_DIR /tmp)"/>
   <arg name="gpu_optimizations" default="true"/>
   <arg name="resident_split_head" default="$(arg gpu_optimizations)"/>

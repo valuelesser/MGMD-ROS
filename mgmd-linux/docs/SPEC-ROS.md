@@ -4,7 +4,7 @@
 > 派生自：`paper/prd_mgmd_reproduction.md`（v4.2, 2026-10-28）§11
 > WSL2 运行环境：Windows 宿主机上的 `Ubuntu-20.04`（Ubuntu 20.04.6 LTS）
 > WSL 工程根：`/home/gaodu/毕业设计/mgmd-linux/`
-> 最后更新：2026-12-01
+> 最后更新：2026-12-02
 > WSL2 启动方式见 §2.3，Docker 启动方式见 §2.4。后续章节保留原生 Ubuntu 环境的历史记录。
 
 ---
@@ -23,12 +23,13 @@
 | **V8** | 阶段一算法与指标保持冻结；`docs/SPEC.md` 1.0.2 仅按用户要求同步 WSL 环境说明，结果基线仍为 1.0.1（§10.13） |
 | **V9** | **每次改动（包括仅修改文档）完成 SPEC 要求的检查并提交后，同步推送到远程 `origin`（`git@github.com:valuelesser/MGMD-ROS.git`）的对应分支。推送后核对远程分支提交与本地一致。若推送失败，报告“已提交、未推送”及原因。强制覆盖远程历史需单独授权。** |
 
-`spec_version: 2.4.22` | `prd_version: 4.2` | `stage1_spec: 1.0.2`（仅环境修订，结果基线仍为 1.0.1）
+`spec_version: 2.4.23` | `prd_version: 4.2` | `stage1_spec: 1.0.2`（仅环境修订，结果基线仍为 1.0.1）
 
 ### 0.1 版本记录
 
 | spec_version | 日期 | commit | 变更摘要 |
 |---|---|---|---|
+| 2.4.23 | 2026-12-02 | 本次提交 | ROS GPU 回放默认单流固定派发，登记不限速与实时全片测速 |
 | 2.4.22 | 2026-12-01 | 本次提交 | 两个 ROS GPU 回放入口默认启用四项 MFE 优化和 LAD 单候选 CUDA Graph，LAD 批处理可选 |
 | 2.4.21 | 2026-12-01 | 本次提交 | 合入 GPU 优化实验分支，登记关闭 LAD 批处理的五视频单流精度验收 |
 | 2.4.18 | 2026-11-29 | 本次提交 | 增加 CUDA 二值形态学与融合 warp、差分和阈值的实验入口 |
@@ -385,6 +386,8 @@ PRD §11.7 给了 32 天总工时（含 8 天多目标扩展）。实际执行�
 ---
 
 ## 8. 修正记录（每轮必填）
+
+- 2026-12-02（2.4.23）演示入口 `showcase.launch` 和底层 `track_gpu.launch` 默认使用单流固定派发。演示可用 `dual_stream:=true` 切换双流，底层可用 `compute_lanes:=2`。双流默认空闲派发。使用 `phantom30` 1080p 全片测速，12 窗预热，ROS 发布预览图像，回放时未连接播放器。不限速为 41.82 FPS，完整处理 1,496 窗。29.97 Hz 实时回放为 28.46 FPS，处理 1,422 窗，跳过 74 窗，源帧到预览发布延迟 P95 为 71.19 ms。[测速数据与复现命令](../outputs/tables/single_stream_default_speed_20261202.json)
 
 - 2026-12-01（2.4.22）`track_gpu.launch` 和 `showcase.launch` 的默认 GPU 路径启用 RANSAC CUDA Graph、融合灰度、二值形态学、融合 warp 差分阈值及 LAD 单候选 CUDA Graph，并使用 GPU 常驻和 LAD 拆头。LAD 批处理可用 `lad_batch:=true` 开启，默认关闭。选择 legacy 或其他解码后端时不默认启用 GPU 常驻；选择其他 warp 后端时不默认启用融合 warp；关闭 LAD 时不默认启用 LAD Graph。`gpu_optimizations:=false` 恢复上一版默认路径。部署步骤见 [展示说明](../README-showcase.md)。在隔离的 Noetic 容器重新构建 CUDA 库后，验证双流、单流、显式批处理、关闭 LAD 和回退五种配置，每轮均处理全部 40 个窗口。[启动验收摘要](../outputs/tables/gpu_replay_defaults_20261201.json)
 

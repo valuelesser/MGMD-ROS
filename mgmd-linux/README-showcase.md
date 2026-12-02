@@ -1,6 +1,6 @@
 # MGMD GPU 展示版
 
-默认回放 `phantom30.mp4`。ROS 发布带轨迹 ID 的检测框和原尺寸 1920×1080 BGR 图像，HUD 显示实际处理 FPS、跳过窗口数、各阶段均值及 MFE 分项。默认开启 LAC、LAD、双流和三帧确认后的模型跳过。MFE 默认开启 RANSAC CUDA Graph、融合灰度、二值形态学及融合 warp、差分和阈值，GPU 常驻 LAD 默认开启单候选 CUDA Graph。
+默认单流回放 `phantom30.mp4`。ROS 发布带轨迹 ID 的检测框和原尺寸 1920×1080 BGR 图像，HUD 显示实际处理 FPS、跳过窗口数、各阶段均值及 MFE 分项。默认开启 LAC、LAD 和三帧确认后的模型跳过。MFE 默认开启 RANSAC CUDA Graph、融合灰度、二值形态学及融合 warp、差分和阈值，GPU 常驻 LAD 默认开启单候选 CUDA Graph。
 
 ## Windows 一键展示
 
@@ -20,7 +20,7 @@ pwsh -File .\mgmd-linux\scripts\showcase.ps1 lad_batch:=true
 
 ```powershell
 # 单流，两级模型每次都运行
-pwsh -File .\mgmd-linux\scripts\showcase.ps1 dual_stream:=false skip_confirmed:=false
+pwsh -File .\mgmd-linux\scripts\showcase.ps1 skip_confirmed:=false
 # 只用 LAC 筛选 TF 框
 pwsh -File .\mgmd-linux\scripts\showcase.ps1 enable_lad:=false
 # 直接用 LAD 处理 TF 候选
@@ -30,6 +30,8 @@ pwsh -File .\mgmd-linux\scripts\showcase.ps1 enable_lac:=false enable_lad:=false
 ```
 
 ## ROS 入口与参数
+
+`showcase.launch` 提供演示默认值，包括 29.97 Hz 回放、12 窗预热和默认视频的 25 帧解码对齐。它调用底层的 `track_gpu.launch`。需要直接控制解码、计算流数或调度方式时，可使用 `track_gpu.launch`。
 
 在已配置图形显示的 ROS 环境中，launch 会一并打开全屏 rqt，按 Esc 可切回普通窗口。当前 Windows Docker 采用上面的原生播放器。容器没有 X 显示时可加 `rqt:=false`，图像仍发布到 `/mav/debug_image`。
 
@@ -45,7 +47,7 @@ roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate
 |---|---|---|
 | `enable_lac` | true | 对 TF 候选运行 LAC 分类，关闭后跳过分类且不加载 LAC 模型 |
 | `enable_lad` | true | 对保留的框运行 LAD 精修，关闭后不加载 LAD 模型 |
-| `dual_stream` | true | 两条计算流共享一套按序更新的 TF；false 将灰度、MFE、TF 和模型放到一条计算流 |
+| `dual_stream` | false | 单流在一条计算流上处理灰度、MFE、TF 和模型。传 true 切换为共享有序 TF 的双流 |
 | `gpu_optimizations` | true | 同时启用五项优化和对应的 GPU 常驻、LAD 拆头默认值。传 false 可恢复此前的默认计算路径 |
 | `cuda_library_dir` | `MGMD_GPU_LIBRARY_DIR` 或 `/tmp` | 三个默认 CUDA 动态库所在目录 |
 | `resident_library` | `mgmd-all-in-gpu.so` | GPU 常驻 CUDA 库，启用设备计数、GPU 确认缓存及 GPU NMS |

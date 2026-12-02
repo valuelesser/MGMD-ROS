@@ -58,16 +58,3 @@ pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/tmp/demo.mp
 ```
 
 `rate:=` 填视频的实际帧率，省略时按 **29.97 Hz** 回放。默认路径 `/data/videos/phantom30.mp4` 会跳过解码器开头的 25 帧，以对齐其 MP4 播放起点。换成其他路径时默认跳过 0 帧。只换视频和帧率时，仍使用默认单流检测配置。
-
-### 展示工作区中的 4K 30 Hz 素材
-
-工作区的 `ard-mav-4k-30hz` 已有 **3840×2160、标称 29.97 Hz** 的成品。可以在 Windows 工作区根目录直接播放原片。
-
-```powershell
-$clip = 'phantom70'
-ffplay -autoexit ".\ard-mav-4k-30hz\${clip}_4k_30hz.mp4"
-```
-
-换片时只改第一行的 `$clip`，可选 `phantom08`、`phantom30`、`phantom58`、`phantom63` 或 `phantom70`。
-
-该命令播放 4K 原片。需要显示 ROS 检测框和 HUD 时，使用上一节的一键展示命令，当前 Windows ROS 预览入口要求 1920×1080 输入。

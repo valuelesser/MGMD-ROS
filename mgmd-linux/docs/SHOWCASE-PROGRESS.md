@@ -58,3 +58,30 @@ pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/tmp/demo.mp
 ```
 
 `rate:=` 填视频的实际帧率，省略时按 **29.97 Hz** 回放。默认路径 `/data/videos/phantom30.mp4` 会跳过解码器开头的 25 帧，以对齐其 MP4 播放起点。换成其他路径时默认跳过 0 帧。只换视频和帧率时，仍使用默认单流检测配置。
+
+## 60 Hz 加速回放测试与预览
+
+将三段 1080p 测试视频按原帧序重定时至 **59.94 Hz（60000/1001）**，帧数不变，播放时长约减半。使用默认单流、五项 GPU 优化开启、LAD 批处理关闭。下表保留 ROS 预览发布，测试时未连接 Windows 播放器。汇总 FPS 按总处理窗口数除以总耗时计算。 [逐片测速记录](../outputs/tables/single_stream_60hz_20261202.json)
+
+| 视频 | 不限速处理 FPS | 59.94 Hz 实时处理 FPS | 实时跳窗 |
+|---|---:|---:|---:|
+| phantom30 | 46.49 | 44.85 | 375 / 1,496（25.1%） |
+| phantom58 | 60.77 | 56.79 | 115 / 2,216（5.2%） |
+| phantom70 | 45.96 | 44.46 | 346 / 1,347（25.7%） |
+| **汇总** | **51.65** | **49.97** | **836 / 5,059（16.5%）** |
+
+在 Windows 工作区根目录运行下面的命令，预览带检测框和 HUD 的加速版 `phantom30`。换片时将第一行改成 `phantom58` 或 `phantom70`。
+
+```powershell
+$clip = 'phantom30'
+pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 "video:=/tmp/mgmd-1080p-60hz-20261202/videos/${clip}_1080p_60hz.mp4" rate:=59.94005994005994
+```
+
+连接 Windows FFplay 后，`phantom30` 全片预览实测 ROS 处理 **33.18 FPS**，处理 830 窗、跳过 666 窗。源帧到 ROS 预览发布的 P95 延迟为 **71.47 ms**。播放器窗口响应正常，脚本播完后退出码为 0。
+
+若容器内的副本已清理，先用下面两行从工作区恢复选中的视频，再运行预览命令。
+
+```powershell
+docker exec -u valuelesser mgmd-ros mkdir -p /tmp/mgmd-1080p-60hz-20261202/videos
+docker cp ".\ard-mav-1080p-60hz\${clip}_1080p_60hz.mp4" "mgmd-ros:/tmp/mgmd-1080p-60hz-20261202/videos/${clip}_1080p_60hz.mp4"
+```

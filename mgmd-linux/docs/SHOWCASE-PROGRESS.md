@@ -58,3 +58,20 @@ pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/tmp/demo.mp
 ```
 
 `rate:=` 填视频的实际帧率，省略时按 **29.97 Hz** 回放。默认路径 `/data/videos/phantom30.mp4` 会跳过解码器开头的 25 帧，以对齐其 MP4 播放起点。换成其他路径时默认跳过 0 帧。只换视频和帧率时，仍使用默认单流检测配置。
+
+### 展示工作区中的 4K 30 Hz 素材
+
+在 Windows 工作区根目录运行下面的示例。它读取 `ard-mav-4k-30hz` 中的 4K 原片，生成 **1080p、29.97 Hz** 展示副本，再用现有的一键启动脚本播放。检测和预览都使用这个 1080p 副本。
+
+```powershell
+$clip = 'phantom70'
+$source = ".\ard-mav-4k-30hz\${clip}_4k_30hz.mp4"
+$preview = Join-Path $env:TEMP "${clip}_showcase_1080p.mp4"
+ffmpeg -hide_banner -loglevel error -y -i $source -vf "scale=1920:1080,fps=30000/1001" -an -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p $preview
+if ($LASTEXITCODE -ne 0) { throw '视频转换失败' }
+docker cp $preview "mgmd-ros:/tmp/${clip}_showcase_1080p.mp4"
+if ($LASTEXITCODE -ne 0) { throw '复制视频到容器失败' }
+pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 "video:=/tmp/${clip}_showcase_1080p.mp4" rate:=29.97002997002997
+```
+
+换片时只改第一行的 `$clip`，可选 `phantom08`、`phantom30`、`phantom58`、`phantom63` 或 `phantom70`。

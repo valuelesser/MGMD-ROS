@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-02",
+  "runtime_revision": "0273b1e3592c09740547c7b32cf9de469dbb3dd2",
+  "environment": "Windows FFplay / mgmd-ros / ROS Noetic / RTX 3050 Laptop GPU",
+  "command_from_repo_root": "pwsh -File ./mgmd-linux/scripts/showcase.ps1",
+  "video": "phantom30",
+  "resolution": [1920, 1080],
+  "source_rate": "30000/1001",
+  "compute_lanes": 1,
+  "lad_batch": false,
+  "frames_read": 1498,
+  "windows_processed": 1380,
+  "windows_skipped": 116,
+  "wall_seconds": 49.971,
+  "processing_fps": 27.62,
+  "source_to_preview_publish_ms": {"p50": 70.30, "p95": 103.08},
+  "ffplay_window_responded": true,
+  "launcher_exit_code": 0
+}

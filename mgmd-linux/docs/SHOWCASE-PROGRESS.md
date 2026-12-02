@@ -39,3 +39,22 @@ pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1
 3. 最后展示五视频精度表和不限速吞吐，用全片实测说明当前阶段的速度与精度。
 
 也可在容器内加载 `scripts/showcase_env.sh` 后执行 `roslaunch mav_tracker_nodes showcase.launch rqt:=false`，启动 ROS 回放和预览话题。Windows 窗口由上面的 PowerShell 命令创建。 [部署与其它展示模式](../README-showcase.md)
+
+## 更换展示视频
+
+以下命令均在 Windows 工作区根目录执行。Windows FFplay 预览要求视频为 **1920×1080**。
+
+**使用容器内已有的视频。** 用 `video:=` 指定容器路径。例如播放 ARD-MAV 的 `phantom70`：
+
+```powershell
+pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/data/videos/phantom70.mp4
+```
+
+**使用 Windows 本地视频。** 先把视频复制到 `mgmd-ros`，再把容器内的路径传给启动脚本。下面以 25 FPS 的视频为例。
+
+```powershell
+docker cp "D:\videos\demo.mp4" mgmd-ros:/tmp/demo.mp4
+pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/tmp/demo.mp4 rate:=25
+```
+
+`rate:=` 填视频的实际帧率，省略时按 **29.97 Hz** 回放。默认路径 `/data/videos/phantom30.mp4` 会跳过解码器开头的 25 帧，以对齐其 MP4 播放起点。换成其他路径时默认跳过 0 帧。只换视频和帧率时，仍使用默认单流检测配置。

@@ -1,17 +1,10 @@
 // Experimental single-class LAD postprocessing and BUF region measurements.
 #include <cuda_runtime.h>
-#include <climits>
 #include <math_constants.h>
+#include "cuda_region_stats.cuh"
 
 extern "C" int mgmd_host_pointer(void **device, void *host) {
     return cudaHostGetDevicePointer(device, host, 0);
-}
-
-struct Region { int area, first, left, top, right, bottom; };
-
-__global__ void initialize(Region *regions, int n) {
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) regions[i] = {0, INT_MAX, INT_MAX, INT_MAX, 0, 0};
 }
 
 __global__ void accumulate(const int *labels, int pixels, int width, Region *regions) {
@@ -19,17 +12,14 @@ __global__ void accumulate(const int *labels, int pixels, int width, Region *reg
     if (i >= pixels || labels[i] == 0) return;
     Region *r = regions + labels[i];
     int x = i % width, y = i / width;
-    atomicAdd(&r->area, 1);
-    atomicMin(&r->first, i);
-    atomicMin(&r->left, x);
-    atomicMin(&r->top, y);
-    atomicMax(&r->right, x);
-    atomicMax(&r->bottom, y);
+    add_region(r, {1, i, x, y, x, y});
 }
 
 extern "C" int mgmd_regions(const int *labels, int width, int height, Region *regions,
                             int capacity, cudaStream_t stream) {
-    initialize<<<(capacity+255)/256,256,0,stream>>>(regions, capacity);
+    initialize_regions<<<(capacity+255)/256,256,0,stream>>>(regions, capacity);
+    auto status = cudaGetLastError();
+    if (status != cudaSuccess) return status;
     accumulate<<<(width*height+255)/256,256,0,stream>>>(labels, width*height, width, regions);
     return cudaGetLastError();
 }

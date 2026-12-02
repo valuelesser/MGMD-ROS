@@ -280,6 +280,12 @@ class CudaMfe:
         cv = self.cv
         pixels = mask.to(torch.uint8)
         stream = torch.cuda.current_stream()
+        if self.resident_regions is not None and self.buf_ccl is not None and self.buf_ccl.supports_regions:
+            ops, capacity = self.resident_regions
+            stats = self.buf_ccl.region_stats(pixels.contiguous(), stamp)
+            result = ops.select_regions(stats, self.cfg, capacity)
+            stamp("region_stats")
+            return result
         if self.buf_ccl is not None:
             labels_image = self.buf_ccl(pixels.contiguous())
         else:

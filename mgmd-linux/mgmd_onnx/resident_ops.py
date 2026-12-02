@@ -29,6 +29,10 @@ class ResidentOps:
         stream = torch.cuda.current_stream().cuda_stream
         if self.lib.mgmd_regions(labels.data_ptr(), w, h, stats.data_ptr(), size, stream):
             raise RuntimeError("CUDA region extraction failed")
+        return self.select_regions(stats, cfg, capacity)
+
+    @staticmethod
+    def select_regions(stats, cfg, capacity):
         area, first, left, top, right, bottom = stats.unbind(1)
         keep = area >= max(1, cfg.official_area_min or cfg.min_area)
         if cfg.max_area:
@@ -37,7 +41,7 @@ class ResidentOps:
             width, height = right - left + 1, bottom - top + 1
             keep &= (width >= cfg.min_aspect * height) & (width <= cfg.max_aspect * height)
         count = keep.sum(dtype=torch.int32).reshape(1)
-        _, ids = first.masked_fill(~keep, 2147483647).topk(min(capacity, size), largest=False)
+        _, ids = first.masked_fill(~keep, 2147483647).topk(min(capacity, len(stats)), largest=False)
         boxes = torch.stack((left[ids], top[ids], right[ids] + 1, bottom[ids] + 1), 1).double()
         scores = ((right[ids] - left[ids] + 1) * (bottom[ids] - top[ids] + 1)).double()
         return boxes, scores, count

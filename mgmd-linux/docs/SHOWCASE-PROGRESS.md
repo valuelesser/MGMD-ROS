@@ -61,17 +61,13 @@ pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/tmp/demo.mp
 
 ### 展示工作区中的 4K 30 Hz 素材
 
-在 Windows 工作区根目录运行下面的示例。它读取 `ard-mav-4k-30hz` 中的 4K 原片，生成 **1080p、29.97 Hz** 展示副本，再用现有的一键启动脚本播放。检测和预览都使用这个 1080p 副本。
+工作区的 `ard-mav-4k-30hz` 已有 **3840×2160、标称 29.97 Hz** 的成品。可以在 Windows 工作区根目录直接播放原片。
 
 ```powershell
 $clip = 'phantom70'
-$source = ".\ard-mav-4k-30hz\${clip}_4k_30hz.mp4"
-$preview = Join-Path $env:TEMP "${clip}_showcase_1080p.mp4"
-ffmpeg -hide_banner -loglevel error -y -i $source -vf "scale=1920:1080,fps=30000/1001" -an -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p $preview
-if ($LASTEXITCODE -ne 0) { throw '视频转换失败' }
-docker cp $preview "mgmd-ros:/tmp/${clip}_showcase_1080p.mp4"
-if ($LASTEXITCODE -ne 0) { throw '复制视频到容器失败' }
-pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 "video:=/tmp/${clip}_showcase_1080p.mp4" rate:=29.97002997002997
+ffplay -autoexit ".\ard-mav-4k-30hz\${clip}_4k_30hz.mp4"
 ```
 
 换片时只改第一行的 `$clip`，可选 `phantom08`、`phantom30`、`phantom58`、`phantom63` 或 `phantom70`。
+
+该命令播放 4K 原片。需要显示 ROS 检测框和 HUD 时，使用上一节的一键展示命令，当前 Windows ROS 预览入口要求 1920×1080 输入。

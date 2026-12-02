@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-02",
+  "runtime_revision": "0273b1e",
+  "environment": "mgmd-ros / ROS Noetic / NVIDIA GeForce RTX 3050 Laptop GPU",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "source_rate": "60000/1001",
+  "encoding": "FFmpeg H.264 libx264 CRF 18; one output frame per source frame, retimed in display order",
+  "compute_lanes": 1,
+  "ros_preview_published": true,
+  "preview_viewer_attached": false,
+  "lad_batch": false,
+  "clips": {
+    "phantom30": {
+      "unlimited": {
+        "frames_read": 1498,
+        "windows_processed": 1496,
+        "windows_skipped": 0,
+        "detection_windows": 1259,
+        "wall_seconds": 32.182,
+        "processing_fps": 46.49,
+        "compute_mean_ms": 17.29
+      },
+      "realtime": {
+        "frames_read": 1498,
+        "windows_processed": 1121,
+        "windows_skipped": 375,
+        "detection_windows": 935,
+        "wall_seconds": 24.993,
+        "processing_fps": 44.85,
+        "compute_mean_ms": 17.52,
+        "source_to_preview_publish_ms": {
+          "p50": 45.9,
+          "p95": 58.4
+        }
+      }
+    },
+    "phantom58": {
+      "unlimited": {
+        "frames_read": 2218,
+        "windows_processed": 2216,
+        "windows_skipped": 0,
+        "detection_windows": 1374,
+        "wall_seconds": 36.465,
+        "processing_fps": 60.77,
+        "compute_mean_ms": 12.13
+      },
+      "realtime": {
+        "frames_read": 2218,
+        "windows_processed": 2101,
+        "windows_skipped": 115,
+        "detection_windows": 1317,
+        "wall_seconds": 36.999,
+        "processing_fps": 56.79,
+        "compute_mean_ms": 11.97,
+        "source_to_preview_publish_ms": {
+          "p50": 32.68,
+          "p95": 50.01
+        }
+      }
+    },
+    "phantom70": {
+      "unlimited": {
+        "frames_read": 1349,
+        "windows_processed": 1347,
+        "windows_skipped": 0,
+        "detection_windows": 1024,
+        "wall_seconds": 29.309,
+        "processing_fps": 45.96,
+        "compute_mean_ms": 17.57
+      },
+      "realtime": {
+        "frames_read": 1349,
+        "windows_processed": 1001,
+        "windows_skipped": 346,
+        "detection_windows": 730,
+        "wall_seconds": 22.514,
+        "processing_fps": 44.46,
+        "compute_mean_ms": 17.19,
+        "source_to_preview_publish_ms": {
+          "p50": 43.43,
+          "p95": 62.27
+        }
+      }
+    }
+  },
+  "totals": {
+    "unlimited": {
+      "windows_processed": 5059,
+      "windows_skipped": 0,
+      "wall_seconds": 97.956,
+      "processing_fps": 51.65
+    },
+    "realtime": {
+      "windows_processed": 4223,
+      "windows_skipped": 836,
+      "wall_seconds": 84.506,
+      "processing_fps": 49.97
+    }
+  }
+}

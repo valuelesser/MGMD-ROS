@@ -16,6 +16,10 @@ class CudaMotion:
         self.threshold.argtypes = [ptr, ptr, ptr, int_, int_, int_, int_, ptr]
         for fn in (self.morphology, self.warp_diff, self.threshold):
             fn.restype = int_
+        self.merge_morphology = getattr(lib, "mgmd_merge_binary_morphology", None)
+        if self.merge_morphology is not None:
+            self.merge_morphology.argtypes = [ptr, ptr, ptr, ptr, ptr, int_, int_, int_, int_, int_, ptr]
+            self.merge_morphology.restype = int_
 
     @staticmethod
     def check(status):
@@ -32,6 +36,24 @@ class CudaMotion:
         self.check(self.morphology(mask.data_ptr(), scratch.data_ptr(), temp.data_ptr(),
                                   output.data_ptr(), w, h, radius * opening, radius * closing,
                                   stream.cuda_stream))
+        return output
+
+    def merge_morph(self, a, b, size, opening, closing, *, intersect):
+        radius = size // 2
+        opening, closing = radius * opening, radius * closing
+        if (self.merge_morphology is None or not 1 <= (opening or closing) <= 16
+                or a.shape != b.shape or a.device != b.device
+                or a.dtype != torch.bool or b.dtype != torch.bool
+                or not a.is_contiguous() or not b.is_contiguous()):
+            return None
+        h, w = a.shape
+        scratch = torch.empty_like(a)
+        temp = torch.empty_like(a)
+        output = torch.empty_like(a)
+        stream = torch.cuda.current_stream(a.device)
+        self.check(self.merge_morphology(a.data_ptr(), b.data_ptr(), scratch.data_ptr(),
+                                         temp.data_ptr(), output.data_ptr(), w, h, opening, closing,
+                                         intersect, stream.cuda_stream))
         return output
 
     def difference(self, source, center, matrix, adaptive):

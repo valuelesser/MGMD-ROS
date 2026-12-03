@@ -37,6 +37,87 @@ cudaError_t morphology_pass(const uint8_t *input, uint8_t *scratch, uint8_t *out
     return cudaGetLastError();
 }
 
+template<bool Dilate, bool Intersect, int StaticRadius>
+__global__ void merge_first_pass(const uint8_t *a, const uint8_t *b, uint8_t *output,
+                                 int w, int h, int radius_arg) {
+    const int radius = StaticRadius ? StaticRadius : radius_arg;
+    const int tile_w = TILE_X + 2 * radius;
+    const int tile_h = TILE_Y + 2 * radius;
+    extern __shared__ uint8_t shared[];
+    uint8_t *tile = shared;
+    uint8_t *horizontal = tile + tile_w * tile_h;
+    const int thread = threadIdx.y * TILE_X + threadIdx.x;
+    const int x0 = blockIdx.x * TILE_X;
+    const int y0 = blockIdx.y * TILE_Y;
+    constexpr uint8_t neutral = !Dilate;
+
+    for (int i = thread; i < tile_w * tile_h; i += THREADS) {
+        const int x = x0 + i % tile_w - radius;
+        const int y = y0 + i / tile_w - radius;
+        uint8_t value = neutral;
+        if (x >= 0 && x < w && y >= 0 && y < h) {
+            const int pixel = y * w + x;
+            value = Intersect ? (a[pixel] & b[pixel]) : (a[pixel] | b[pixel]);
+        }
+        tile[i] = value;
+    }
+    __syncthreads();
+
+    for (int i = thread; i < TILE_X * tile_h; i += THREADS) {
+        const int offset = (i / TILE_X) * tile_w + i % TILE_X;
+        uint8_t value = neutral;
+        for (int dx = 0; dx <= 2 * radius; ++dx) {
+            value = Dilate ? (value | tile[offset + dx]) : (value & tile[offset + dx]);
+        }
+        horizontal[i] = value;
+    }
+    __syncthreads();
+
+    const int x = x0 + threadIdx.x;
+    const int y = y0 + threadIdx.y;
+    if (x >= w || y >= h) return;
+    uint8_t value = neutral;
+    for (int dy = 0; dy <= 2 * radius; ++dy) {
+        const uint8_t pixel = horizontal[thread + dy * TILE_X];
+        value = Dilate ? (value | pixel) : (value & pixel);
+    }
+    output[y * w + x] = value;
+}
+
+template<bool Dilate, bool Intersect>
+cudaError_t launch_merge(const uint8_t *a, const uint8_t *b, uint8_t *output, int w, int h,
+                         int radius, dim3 grid, dim3 block, cudaStream_t stream) {
+    const size_t bytes = (2 * TILE_X + 2 * radius) * (TILE_Y + 2 * radius);
+    if (radius == 1) {
+        merge_first_pass<Dilate, Intersect, 1><<<grid, block, bytes, stream>>>(
+            a, b, output, w, h, radius);
+    } else {
+        merge_first_pass<Dilate, Intersect, 0><<<grid, block, bytes, stream>>>(
+            a, b, output, w, h, radius);
+    }
+    return cudaGetLastError();
+}
+
+template<bool Intersect>
+cudaError_t merged_morphology(const uint8_t *a, const uint8_t *b, uint8_t *scratch,
+                              uint8_t *temp, uint8_t *output, int w, int h,
+                              int opening, int closing, dim3 grid, dim3 block,
+                              cudaStream_t stream) {
+    if (opening) {
+        auto error = launch_merge<false, Intersect>(
+            a, b, temp, w, h, opening, grid, block, stream);
+        if (error != cudaSuccess) return error;
+        error = morphology_pass<true>(temp, scratch, closing ? temp : output,
+                                       w, h, opening + closing, grid, block, stream);
+        if (error != cudaSuccess || !closing) return error;
+    } else {
+        auto error = launch_merge<true, Intersect>(
+            a, b, temp, w, h, closing, grid, block, stream);
+        if (error != cudaSuccess) return error;
+    }
+    return morphology_pass<false>(temp, scratch, output, w, h, closing, grid, block, stream);
+}
+
 __device__ float sample(const uint8_t *input, int x, int y, int w, int h, size_t pitch) {
     return x >= 0 && x < w && y >= 0 && y < h ? input[size_t(y) * pitch + x] : 0;
 }
@@ -127,6 +208,19 @@ extern "C" int mgmd_binary_morphology(const uint8_t *input, uint8_t *scratch, ui
                                        opening + closing, grid, block, stream);
     if (error != cudaSuccess || !closing) return error;
     return morphology_pass<false>(temp, scratch, output, w, h, closing, grid, block, stream);
+}
+
+extern "C" int mgmd_merge_binary_morphology(const uint8_t *a, const uint8_t *b,
+                                           uint8_t *scratch, uint8_t *temp, uint8_t *output,
+                                           int w, int h, int opening, int closing, int intersect,
+                                           cudaStream_t stream) {
+    const dim3 block(TILE_X, TILE_Y);
+    const dim3 grid = grid_size(w, h);
+    if (intersect)
+        return merged_morphology<true>(a, b, scratch, temp, output, w, h, opening, closing,
+                                      grid, block, stream);
+    return merged_morphology<false>(a, b, scratch, temp, output, w, h, opening, closing,
+                                   grid, block, stream);
 }
 
 extern "C" int mgmd_warp_diff(const uint8_t *source, size_t source_pitch, const uint8_t *center,

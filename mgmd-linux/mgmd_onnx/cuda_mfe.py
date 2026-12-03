@@ -368,8 +368,15 @@ class CudaMfe:
         return frames
 
     def combine_candidates(self, a, b, stamp):
-        motion = combine_motion(a, b, self.cfg.mode)
-        morph = self.binary_morphology.morph if self.binary_morphology and self.cfg.morph_size % 2 else morphology
-        motion = morph(motion, self.cfg.morph_size, self.cfg.open_iters, self.cfg.close_iters)
+        cfg = self.cfg
+        binary = self.binary_morphology if cfg.morph_size % 2 else None
+        motion = None
+        if binary is not None and b is not None and cfg.mode != "2frame":
+            motion = binary.merge_morph(a, b, cfg.morph_size, cfg.open_iters, cfg.close_iters,
+                                        intersect=cfg.mode == "3frame_and")
+        if motion is None:
+            merged = combine_motion(a, b, cfg.mode)
+            morph = binary.morph if binary is not None else morphology
+            motion = morph(merged, cfg.morph_size, cfg.open_iters, cfg.close_iters)
         stamp("morphology")
         return self._boxes(motion, stamp)

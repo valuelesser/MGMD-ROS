@@ -283,7 +283,7 @@ class CudaMfe:
         if self.resident_regions is not None and self.buf_ccl is not None and self.buf_ccl.supports_regions:
             ops, capacity = self.resident_regions
             stats = self.buf_ccl.region_stats(pixels.contiguous(), stamp)
-            result = ops.select_regions(stats, self.cfg, capacity)
+            result = ops.select_regions(stats, self.cfg, capacity, pixels=pixels.numel())
             stamp("region_stats")
             return result
         if self.buf_ccl is not None:

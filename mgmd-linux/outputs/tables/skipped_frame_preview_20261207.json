@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-07",
+  "video": "phantom30",
+  "environment": "mgmd-ros / ROS Noetic / RTX 3050 Laptop GPU",
+  "resolution": [1920, 1080],
+  "ordered_preview_audit": {
+    "forced_playback_rate": "120000/1001",
+    "source_windows_per_run": 120,
+    "raw_preview_pixels_equal_to_decoded_source": true,
+    "runs": [
+      {"mode": "single", "processed": 5, "skipped": 115, "previewed": 120, "raw": 115},
+      {"mode": "dual_idle", "processed": 5, "skipped": 115, "previewed": 120, "raw": 115},
+      {"mode": "dual_fixed", "processed": 4, "skipped": 116, "previewed": 120, "raw": 116},
+      {"mode": "legacy", "processed": 3, "skipped": 117, "previewed": 120, "raw": 117},
+      {"mode": "unlimited", "processed": 120, "skipped": 0, "previewed": 120, "raw": 0},
+      {"mode": "preview_off", "processed": 4, "skipped": 116, "previewed": 0, "raw": 0}
+    ]
+  },
+  "windows_full_playback": {
+    "source_rate": "30000/1001",
+    "compute_lanes": 1,
+    "frames_read": 1498,
+    "windows_processed": 1317,
+    "windows_skipped": 179,
+    "ros_preview_frames_published": 1496,
+    "ros_raw_preview_frames_published": 179,
+    "wall_seconds": 49.993,
+    "processing_fps": 26.34,
+    "ros_preview_interval_ms": {"mean": 33.378, "p50": 34.901, "p95": 52.24},
+    "ffplay_window_responded": true,
+    "launcher_exit_code": 0
+  }
+}

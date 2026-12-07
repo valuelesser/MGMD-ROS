@@ -59,7 +59,7 @@ roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate
 | `skip_confirmed` | true | 同一 ID 在三个连续源帧都有 LAD 检出后，后续可用当前 TF 框和最近一次 LAD 置信度。仅当两级模型都开启时生效；false 让所有 TF 候选继续走启用的模型 |
 | `video`、`rate` | `/data/videos/phantom30.mp4`、29.97002997 Hz | 填容器内视频路径及该视频源帧率；rate 控制播放节拍 |
 | `decoder_leading_frames` | 默认视频 25，其他路径 0 | 对齐此前 phantom30 的测试区间；填 0 可从解码器第一帧开始 |
-| `realtime`、`limit` | true、0 | 实时模式会跳过已错过播放期限的窗口；false 顺序处理全部窗口。limit 限制读入帧数，0 表示读到结尾 |
+| `realtime`、`limit` | true、0 | 实时模式会跳过过期窗口的检测，并在预览中按源帧顺序发布无框原画面。false 顺序检测全部窗口。limit 限制读入帧数，0 表示读到结尾 |
 
 [LAD 配置、结果对拍与性能对照](docs/SPEC-LAD-BATCH-GRAPH.md)
 

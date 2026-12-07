@@ -18,7 +18,7 @@ from detector_node import build_detection_array
 from mav_tracker_msgs.msg import DetectionArray
 from mgmd_onnx.cuda_frames import CudaDecoder
 from mgmd_onnx.cuda_pipeline import CudaPipeline
-from mgmd_onnx.cuda_parity import ParityPipeline
+from mgmd_onnx.cuda_parity import SKIPPED_WINDOW, ParityPipeline
 
 
 STAGES = ("MFE", "TF", "LAC", "LAD")
@@ -29,7 +29,8 @@ MFE_HUD_GROUPS = (
 )
 
 
-def ready_windows(decoder, first, limit, started, rate, realtime, profile, counts, wall_bins, prefetched):
+def ready_windows(decoder, first, limit, started, rate, realtime, profile, counts, wall_bins, prefetched,
+                  preview_skipped=False):
     frames = deque((first,), maxlen=3)
     while not rospy.is_shutdown() and (limit == 0 or counts["read"] < limit):
         input_started = time.perf_counter()
@@ -49,6 +50,8 @@ def ready_windows(decoder, first, limit, started, rate, realtime, profile, count
             now = time.perf_counter()
             if frame.seq < int((now - started) * rate):
                 counts["skipped"] += 1
+                if preview_skipped:
+                    yield tuple(frames), SKIPPED_WINDOW, None
                 continue
             delay = started + frame.seq / rate - now
             if delay > 0:
@@ -151,6 +154,7 @@ def main():
     latencies = defaultdict(list)
     output_intervals = defaultdict(list)
     previous_detection_published = previous_preview_published = None
+    raw_previews = 0
     mfe_samples = defaultdict(list)
     elapsed = 0.
     resident = None
@@ -248,7 +252,8 @@ def main():
         dispatch_stats = defaultdict(float)
         source_bins = (defaultdict(float) if wall_bins is not None else None) if dispatch_idle else wall_bins
         windows = ready_windows(decoder, first, limit, started, source_rate, realtime,
-                                profile_mfe, counts, source_bins, prefetched)
+                                profile_mfe, counts, source_bins, prefetched,
+                                preview_skipped=debug is not None)
         if dispatch_idle:
             windows = parity.available_windows(windows, dispatch_stats)
             stack.callback(windows.close)
@@ -256,6 +261,22 @@ def main():
             windows = parity.windows(windows)
         for (previous, center, following), job, mfe_timing in windows:
             begin = time.perf_counter()
+            if job is SKIPPED_WINDOW:
+                # NVDEC may still be writing the frame on its own stream.
+                if center.ready is not None:
+                    torch.cuda.current_stream().wait_event(center.ready)
+                payload = center.image.cpu().numpy().tobytes()
+                header = Header(seq=center.seq, stamp=rospy.Time.now(), frame_id="camera")
+                debug.publish(Image(header=header, height=height, width=width, encoding="bgr8",
+                                    step=width * 3, data=payload))
+                published = time.perf_counter()
+                if previous_preview_published is not None:
+                    output_intervals["preview"].append(1000 * (published - previous_preview_published))
+                previous_preview_published = published
+                if wall_bins is not None:
+                    wall_bins["raw_preview"] += published - begin
+                raw_previews += 1
+                continue
             reuse_count = 0
             if parity:
                 boxes, status, candidates, stage_ms, (tracked, reuse_count) = job.result()
@@ -398,6 +419,9 @@ def main():
                       counts["read"], processed, counts["skipped"], detected, wall,
                       processed / max(wall, 1e-6),
                       1000 * elapsed / max(processed, 1))
+        if debug is not None:
+            rospy.loginfo("GPU preview summary: published=%d raw_skipped=%d",
+                          processed + raw_previews, raw_previews)
         if realtime and processed:
             playback_latency = latencies["source_to_preview" if debug is not None else "source_to_detection"]
             rospy.loginfo("GPU source-to-publish latency (ms p50/p95): %.2f/%.2f",

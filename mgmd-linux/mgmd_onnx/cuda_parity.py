@@ -3,6 +3,7 @@
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+from itertools import count
 from queue import Empty, Queue
 from threading import Event
 from time import perf_counter
@@ -14,6 +15,9 @@ from mgmd_onnx.cuda_buf_ccl import BufCcl
 from mgmd_onnx.cuda_pipeline import CudaPipeline
 from mgmd_onnx.device_confirmation import DeviceConfirmation
 from mgmd_onnx.cuda_tf import CudaTf
+
+
+SKIPPED_WINDOW = object()
 
 
 def event():
@@ -69,8 +73,14 @@ class ParityPipeline:
 
     def windows(self, source):
         pending = deque()
-        for accepted, (window, _, marks) in enumerate(source):
-            lane = accepted % len(self.streams)
+        accepted = count()
+        for window, state, marks in source:
+            if state is SKIPPED_WINDOW:
+                while pending:
+                    yield pending.popleft()
+                yield window, state, marks
+                continue
+            lane = next(accepted) % len(self.streams)
             pending.append(self.submit(lane, window, marks))
             if len(pending) == len(self.streams):
                 yield pending.popleft()
@@ -119,7 +129,11 @@ class ParityPipeline:
                     item = next(source, None)
                     if item is None:
                         return
-                    window, _, marks = item
+                    window, state, marks = item
+                    if state is SKIPPED_WINDOW:
+                        ordered.put(item)
+                        idle.put(lane)
+                        continue
                     entry = self.submit(lane, window, marks)
                     ordered.put(entry)
                     stats["queued_peak"] = max(stats["queued_peak"], ordered.qsize())

@@ -146,6 +146,7 @@ def main():
     detections = rospy.Publisher("/mav/detections", DetectionArray, queue_size=10)
     debug = (rospy.Publisher("/mav/debug_image", Image, queue_size=1)
              if get("~preview", True) else None)
+    terminal_detections = get("~terminal_detections", False)
     preview_library = get("~preview_library", "")
     counts = {"read": 0, "skipped": 0}
     processed = detected = 0
@@ -327,11 +328,20 @@ def main():
                 recent.popleft()
             header = Header(seq=center.seq, stamp=rospy.Time.now(), frame_id="camera")
             publish_started = time.perf_counter() if wall_bins is not None else None
+            sources = [detection_source] * verified_count + ["tf"] * reuse_count
+            track_ids = [int(row[5]) for row in data]
             detections.publish(build_detection_array(
                 header, width, height, [row[:4] for row in data], [row[4] for row in data],
-                [detection_source] * verified_count + ["tf"] * reuse_count, candidates, *stage_ms,
-                track_ids=[int(row[5]) for row in data]))
+                sources, candidates, *stage_ms, track_ids=track_ids))
             detection_published = time.perf_counter()
+            if terminal_detections and data:
+                rows = [
+                    {"id": track_id, "bbox_xyxy": [round(value, 2) for value in row[:4]],
+                     "score": round(row[4], 4), "source": source}
+                    for row, track_id, source in zip(data, track_ids, sources)
+                ]
+                print("DETECTIONS " + json.dumps({"frame": center.seq, "detections": rows},
+                                                  separators=(",", ":")), flush=True)
             if previous_detection_published is not None:
                 output_intervals["detection"].append(1000 * (detection_published - previous_detection_published))
             previous_detection_published = detection_published

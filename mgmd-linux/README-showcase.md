@@ -6,6 +6,8 @@
 
 [阶段成果、验收指标与现场讲解顺序](docs/SHOWCASE-PROGRESS.md)
 
+只看终端检测结果时，在仓库根目录执行 `.\mgmd-linux\scripts\showcase_terminal.ps1`。该命令关闭图像预览，每个有检测结果的帧打印一行 `DETECTIONS`。可用 `-Video` 和 `-Rate` 更换容器内的视频路径和帧率。
+
 在仓库根目录用 PowerShell 7 执行。启动前确保 `mgmd-ros` 在运行、已部署此版本并构建默认 CUDA 库，且 `ffplay.exe` 在 Windows PATH 中。
 
 ```powershell

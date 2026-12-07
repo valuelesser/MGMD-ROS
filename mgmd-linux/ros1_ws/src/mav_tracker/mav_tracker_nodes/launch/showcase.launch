@@ -17,6 +17,8 @@
   <arg name="dual_stream" default="false"/>
   <arg name="skip_confirmed" default="true"/>
   <arg name="rqt" default="true"/>
+  <arg name="preview" default="true"/>
+  <arg name="terminal_detections" default="false"/>
   <arg name="realtime" default="true"/>
   <arg name="limit" default="0"/>
   <include file="$(find mav_tracker_nodes)/launch/track_gpu.launch">
@@ -37,6 +39,8 @@
     <arg name="confirm_frames" value="$(eval 3 if arg('skip_confirmed') and arg('enable_lac') and arg('enable_lad') else 0)"/>
     <arg name="warmup_frames" value="12"/>
     <arg name="rqt" value="$(arg rqt)"/>
+    <arg name="preview" value="$(arg preview)"/>
+    <arg name="terminal_detections" value="$(arg terminal_detections)"/>
     <arg name="realtime" value="$(arg realtime)"/>
     <arg name="limit" value="$(arg limit)"/>
   </include>

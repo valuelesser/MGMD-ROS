@@ -26,7 +26,21 @@
 
 现场一键启动已在 Windows FFplay 上实测。全片平均处理 **27.62 FPS**，处理 1,380 窗，跳过 116 窗（7.75%）。源帧到 ROS 预览发布的延迟为 P50 **70.30 ms**、P95 **103.08 ms**。播放器窗口响应正常，脚本播放完成后退出码为 0。 [一键启动实测记录](../outputs/tables/showcase_windows_20261202.json)
 
-## 一键启动与讲解顺序
+## 一键启动终端检测
+
+在 Windows 工作区根目录运行以下命令。默认用 `phantom30` 按 29.97 Hz 实时检测，终端每个有结果的帧输出一行 `DETECTIONS`。其中 `frame` 是回放源帧号，`id` 是轨迹 ID，`bbox_xyxy` 是左上和右下像素坐标，`score` 是置信度，`source` 是结果来源。
+
+```powershell
+.\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_terminal.ps1
+```
+
+换片时传入容器内的视频路径。视频帧率与默认值不同时，追加 `-Rate` 与实际帧率。
+
+```powershell
+.\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_terminal.ps1 -Video /data/videos/phantom70.mp4
+```
+
+## 图形预览与讲解顺序
 
 在当前 Windows 工作区根目录打开 PowerShell 7，确认 Docker Desktop 和 `mgmd-ros` 正在运行，然后执行这条命令。脚本会启动独立 ROS master 和 Windows FFplay，播完自动退出。
 

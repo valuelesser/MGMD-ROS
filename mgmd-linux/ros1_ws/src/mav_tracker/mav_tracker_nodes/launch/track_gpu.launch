@@ -30,6 +30,7 @@
   <arg name="confirm_frames" default="$(eval 3 if arg('pipeline_mode') == 'parity' else 0)"/>
   <arg name="limit" default="0"/>
   <arg name="preview" default="true"/>
+  <arg name="terminal_detections" default="false"/>
   <arg name="preview_library" default="/tmp/mgmd-cuda-preview.so"/>
   <arg name="rqt" default="true"/>
   <arg name="fullscreen" default="true"/>
@@ -64,6 +65,7 @@
     <param name="confirm_frames" value="$(arg confirm_frames)" type="int"/>
     <param name="limit" value="$(arg limit)"/>
     <param name="preview" value="$(arg preview)"/>
+    <param name="terminal_detections" value="$(arg terminal_detections)" type="bool"/>
     <param name="preview_library" value="$(arg preview_library)" type="str"/>
   </node>
   <group if="$(arg preview)">

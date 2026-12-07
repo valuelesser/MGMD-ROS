@@ -1,6 +1,6 @@
 # MGMD 阶段成果与现场演示
 
-2026-12-02 · 主分支运行基线 `0273b1e` · ROS Noetic · RTX 3050 Laptop GPU
+2026-12-07 · 默认 WSLg 图形预览 · ROS Noetic · RTX 3050 Laptop GPU
 
 ## 可现场展示的成果
 
@@ -24,7 +24,7 @@
 | 不限速 | **41.82** | 1,496 / 1,496 | 0 |
 | 29.97 Hz 实时回放 | **28.46** | 1,422 / 1,496 | 74（4.95%） |
 
-现场一键启动已在 Windows FFplay 上实测。全片平均处理 **27.62 FPS**，处理 1,380 窗，跳过 116 窗（7.75%）。源帧到 ROS 预览发布的延迟为 P50 **70.30 ms**、P95 **103.08 ms**。播放器窗口响应正常，脚本播放完成后退出码为 0。 [一键启动实测记录](../outputs/tables/showcase_windows_20261202.json)
+用当前默认的轻量 Qt／WSLg 窗口回放 `phantom30` 原片，ROS 发布、Qt 接收及绘制均为 **1,496 帧**，其中 10 帧是跳过检测后的无框原图。Qt 绘制速率为 **29.98 FPS**，绘制间隔 P95 为 **45.03 ms**。计时到 Qt 绘制完成。 [WSLg 验收记录](../outputs/tables/wslg_preview_20261207.json)
 
 ## 一键启动终端检测
 
@@ -40,38 +40,38 @@
 .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_terminal.ps1 -Video /data/videos/phantom70.mp4
 ```
 
-## 图形预览与讲解顺序
+## 默认图形预览与讲解顺序
 
-在当前 Windows 工作区根目录打开 PowerShell 7，确认 Docker Desktop 和 `mgmd-ros` 正在运行，然后执行这条命令。脚本会启动独立 ROS master 和 Windows FFplay，播完自动退出。
+打开 Docker Desktop，在当前 Windows 工作区根目录执行以下命令。脚本会按需启动已配置的 `mgmd-ros` 和 `mgmd-ros-display`。预览在容器内订阅 ROS 图像并绘制，通过 WSLg 打开 1280×720 的窗口，播完自动退出。
 
 ```powershell
-pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1
+.\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_wslg.ps1
 ```
 
 1. 先指出跟随目标移动的框和轨迹 ID，说明系统从运动候选持续关联同一目标。
 2. 再看 HUD 上的处理 FPS、跳窗和各阶段耗时，讲清楚实时节拍如何影响实际处理的窗口数。
 3. 最后展示五视频精度表和不限速吞吐，用全片实测说明当前阶段的速度与精度。
 
-也可在容器内加载 `scripts/showcase_env.sh` 后执行 `roslaunch mav_tracker_nodes showcase.launch rqt:=false`，启动 ROS 回放和预览话题。Windows 窗口由上面的 PowerShell 命令创建。 [部署与其它展示模式](../README-showcase.md)
+需要对照全屏 rqt 时，给同一条 PowerShell 命令加上 `-Viewer rqt`。 [部署与其它展示模式](../README-showcase.md)
 
 ## 更换展示视频
 
-以下命令均在 Windows 工作区根目录执行。Windows FFplay 预览要求视频为 **1920×1080**。
+以下命令均在 Windows 工作区根目录执行。现场演示使用已验收的 **1920×1080** 素材。
 
-**使用容器内已有的视频。** 用 `video:=` 指定容器路径。例如播放 ARD-MAV 的 `phantom70`：
+**使用容器内已有的视频。** 用 `-Video` 指定容器路径。例如播放 ARD-MAV 的 `phantom70`：
 
 ```powershell
-pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/data/videos/phantom70.mp4
+.\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_wslg.ps1 -Video /data/videos/phantom70.mp4
 ```
 
 **使用 Windows 本地视频。** 先把视频复制到 `mgmd-ros`，再把容器内的路径传给启动脚本。下面以 25 FPS 的视频为例。
 
 ```powershell
 docker cp "D:\videos\demo.mp4" mgmd-ros:/tmp/demo.mp4
-pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/tmp/demo.mp4 rate:=25
+.\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_wslg.ps1 -Video /tmp/demo.mp4 -Rate 25
 ```
 
-`rate:=` 填视频的实际帧率，省略时按 **29.97 Hz** 回放。默认路径 `/data/videos/phantom30.mp4` 会跳过解码器开头的 25 帧，以对齐其 MP4 播放起点。换成其他路径时默认跳过 0 帧。只换视频和帧率时，仍使用默认单流检测配置。
+`-Rate` 填视频的实际帧率，省略时按 **29.97 Hz** 回放。默认路径 `/data/videos/phantom30.mp4` 会跳过解码器开头的 25 帧，以对齐其 MP4 播放起点。换成其他路径时默认跳过 0 帧。只换视频和帧率时，仍使用默认单流检测配置。
 
 ## 60 Hz 加速回放测试与预览
 
@@ -88,10 +88,12 @@ pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 video:=/tmp/demo.mp
 
 ```powershell
 $clip = 'phantom30'
-pwsh -File .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase.ps1 "video:=/tmp/mgmd-1080p-60hz-20261202/videos/${clip}_1080p_60hz.mp4" rate:=59.94005994005994
+.\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_wslg.ps1 -Video "/tmp/mgmd-1080p-60hz-20261202/videos/${clip}_1080p_60hz.mp4" -Rate 59.94005994005994
 ```
 
-连接 Windows FFplay 后，`phantom30` 全片预览实测 ROS 处理 **33.18 FPS**，处理 830 窗、跳过 666 窗。源帧到 ROS 预览发布的 P95 延迟为 **71.47 ms**。播放器窗口响应正常，脚本播完后退出码为 0。
+早期 Windows FFplay 对照中，`phantom30` 全片预览实测 ROS 检测 **33.18 FPS**，处理 830 窗、跳过 666 窗。源帧到 ROS 预览发布的 P95 延迟为 **71.47 ms**。这组数字对应旧转发路径。
+
+新窗口已用 `phantom70` 的 59.94 Hz 素材验证换片命令。短测中 Qt 收到并绘制了全部 120 张预览帧，其中 44 张是无框原图。 [WSLg 验收记录](../outputs/tables/wslg_preview_20261207.json)
 
 若容器内的副本已清理，先用下面两行从工作区恢复选中的视频，再运行预览命令。
 

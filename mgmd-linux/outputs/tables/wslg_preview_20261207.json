@@ -16,5 +16,26 @@
   "qt_paint_fps": 29.9,
   "qt_paint_interval_ms": {"p50": 33.2, "p95": 48.17, "max": 122.67},
   "ros_preview_publish_interval_ms": {"p50": 32.869, "p95": 47.463},
-  "measurement_endpoint": "Qt paintEvent completion; Windows desktop compositor presentation not measured"
+  "measurement_endpoint": "Qt paintEvent completion; Windows desktop compositor presentation not measured",
+  "default_qt_validation": {
+    "launcher": "showcase_wslg.ps1",
+    "host_shell": "Windows PowerShell 5.1",
+    "frames_read": 1498,
+    "detection_windows_processed": 1486,
+    "detection_windows_skipped": 10,
+    "ros_preview_frames_published": 1496,
+    "ros_preview_frames_received": 1496,
+    "qt_unique_frames_painted": 1496,
+    "qt_paint_fps": 29.98,
+    "qt_paint_interval_ms": {"p50": 33.93, "p95": 45.03}
+  },
+  "switched_video_validation": {
+    "video": "phantom70_1080p_60hz",
+    "source_rate": "60000/1001",
+    "frames_read": 122,
+    "ros_preview_frames_published": 120,
+    "ros_preview_frames_received": 120,
+    "qt_unique_frames_painted": 120,
+    "raw_preview_frames": 44
+  }
 }

@@ -17,6 +17,7 @@
   <arg name="dual_stream" default="false"/>
   <arg name="skip_confirmed" default="true"/>
   <arg name="rqt" default="true"/>
+  <arg name="viewer" default="qt"/>
   <arg name="preview" default="true"/>
   <arg name="terminal_detections" default="false"/>
   <arg name="realtime" default="true"/>
@@ -39,6 +40,7 @@
     <arg name="confirm_frames" value="$(eval 3 if arg('skip_confirmed') and arg('enable_lac') and arg('enable_lad') else 0)"/>
     <arg name="warmup_frames" value="12"/>
     <arg name="rqt" value="$(arg rqt)"/>
+    <arg name="viewer" value="$(arg viewer)"/>
     <arg name="preview" value="$(arg preview)"/>
     <arg name="terminal_detections" value="$(arg terminal_detections)"/>
     <arg name="realtime" value="$(arg realtime)"/>

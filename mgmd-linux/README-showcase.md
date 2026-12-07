@@ -8,19 +8,19 @@
 
 只看终端检测结果时，在仓库根目录执行 `.\mgmd-linux\scripts\showcase_terminal.ps1`。该命令关闭图像预览，每个有检测结果的帧打印一行 `DETECTIONS`。可用 `-Video` 和 `-Rate` 更换容器内的视频路径和帧率。
 
-在仓库根目录用 PowerShell 7 执行。启动前确保 `mgmd-ros` 在运行、已部署此版本并构建默认 CUDA 库，且 `ffplay.exe` 在 Windows PATH 中。
+在仓库根目录用 PowerShell 执行。启动前打开 Docker Desktop，确认本机已配置 `mgmd-ros`、`mgmd-ros-display` 和所需 CUDA 库。脚本会按需启动两个容器，打开一个 1280×720 的 Qt 窗口。默认端口为 11530，可通过 `-MasterPort` 修改。播完或关闭窗口会结束本次展示。
 
 ```powershell
-pwsh -File .\mgmd-linux\scripts\showcase.ps1
+.\mgmd-linux\scripts\showcase_wslg.ps1
 ```
 
-需要测试 LAD 批处理时，显式加上 `lad_batch:=true`。
+使用 `-Video` 和 `-Rate` 换片。需要全屏 rqt 时，可显式加上 `-Viewer rqt`。
 
 ```powershell
-pwsh -File .\mgmd-linux\scripts\showcase.ps1 lad_batch:=true
+.\mgmd-linux\scripts\showcase_wslg.ps1 -Video /data/videos/phantom70.mp4
 ```
 
-脚本在容器内启动独立 ROS master（默认端口 11530）和 `showcase.launch`，同时打开 Windows 原生 1080p 窗口。视频播完自动退出，提前关闭窗口也会结束本次展示。端口冲突时可加 `-MasterPort 11532`。Windows 播放器接收固定尺寸的 1080p BGR 图像，其他尺寸请使用 rqt。
+旧的 `showcase.ps1` 仍可用作 Windows FFplay 对照，要求输入为 1920×1080，并且 Windows PATH 中有 `ffplay.exe`。下面是该入口的实验参数示例。
 
 ```powershell
 # 单流，两级模型每次都运行
@@ -35,18 +35,18 @@ pwsh -File .\mgmd-linux\scripts\showcase.ps1 enable_lac:=false enable_lad:=false
 
 ## ROS 入口与参数
 
-本机有 `mgmd-ros-display` 显示桥时，也可以从 Windows 打开容器内的 rqt 窗口。该入口使用 WSLg 显示，预览订阅和绘制在 Linux 容器内完成。
+本机的 `mgmd-ros-display` 将容器内 Qt 窗口接到 WSLg。订阅和绘制在 Linux 容器内完成。
 
 ```powershell
 docker start mgmd-ros mgmd-ros-display
 docker exec -u valuelesser -e DISPLAY=127.0.0.1:47 -e QT_X11_NO_MITSHM=1 -e ROS_MASTER_URI=http://127.0.0.1:11841 -e ROS_IP=127.0.0.1 mgmd-ros bash -lc 'source ~/mgmd-showcase/mgmd-linux/scripts/showcase_env.sh && exec roslaunch -p 11841 mav_tracker_nodes showcase.launch'
 ```
 
-项目自带 rqt 窗口已通过短片启动验证。全片绘制间隔来自另一轮使用轻量 Qt 查看器的测量。[WSLg 测量摘要](outputs/tables/wslg_preview_20261207.json)
+轻量 Qt 与全屏 rqt 的初步试跑记录见 [WSLg 测量摘要](outputs/tables/wslg_preview_20261207.json)。
 
 `showcase.launch` 提供演示默认值，包括 29.97 Hz 回放、12 窗预热和默认视频的 25 帧解码对齐。它调用底层的 `track_gpu.launch`。需要直接控制解码、计算流数或调度方式时，可使用 `track_gpu.launch`。
 
-在已配置图形显示的 ROS 环境中，launch 会一并打开全屏 rqt，按 Esc 可切回普通窗口。当前 Windows Docker 采用上面的原生播放器。容器没有 X 显示时可加 `rqt:=false`，图像仍发布到 `/mav/debug_image`。
+在已配置图形显示的 ROS 环境中，launch 默认打开轻量 Qt 窗口。传 `viewer:=rqt` 使用全屏 rqt，按 Esc 可切回普通窗口。容器没有图形显示时可加 `rqt:=false`，图像仍发布到 `/mav/debug_image`。
 
 ```bash
 # 在 mgmd-ros 内，以 valuelesser 运行
@@ -61,6 +61,7 @@ roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate
 | `enable_lac` | true | 对 TF 候选运行 LAC 分类，关闭后跳过分类且不加载 LAC 模型 |
 | `enable_lad` | true | 对保留的框运行 LAD 精修，关闭后不加载 LAD 模型 |
 | `dual_stream` | false | 单流在一条计算流上处理灰度、MFE、TF 和模型。传 true 切换为共享有序 TF 的双流 |
+| `viewer`、`rqt` | qt、true | 选择轻量 Qt 或 rqt。传 `rqt:=false` 可关闭容器内查看器 |
 | `gpu_optimizations` | true | 同时启用五项优化和对应的 GPU 常驻、LAD 拆头默认值。传 false 可恢复此前的默认计算路径 |
 | `cuda_library_dir` | `MGMD_GPU_LIBRARY_DIR` 或 `/tmp` | 三个默认 CUDA 动态库所在目录 |
 | `resident_library` | `mgmd-all-in-gpu.so` | GPU 常驻 CUDA 库，启用设备计数、GPU 确认缓存及 GPU NMS |

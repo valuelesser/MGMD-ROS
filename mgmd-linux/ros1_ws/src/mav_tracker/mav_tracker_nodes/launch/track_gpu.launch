@@ -33,6 +33,7 @@
   <arg name="terminal_detections" default="false"/>
   <arg name="preview_library" default="/tmp/mgmd-cuda-preview.so"/>
   <arg name="rqt" default="true"/>
+  <arg name="viewer" default="qt"/>
   <arg name="fullscreen" default="true"/>
   <node pkg="mav_tracker_nodes" type="cuda_pipeline_node.py" name="cuda_pipeline"
         output="screen" required="true">
@@ -69,7 +70,9 @@
     <param name="preview_library" value="$(arg preview_library)" type="str"/>
   </node>
   <group if="$(arg preview)">
-    <group if="$(arg rqt)">
+    <node if="$(eval arg('rqt') and arg('viewer') == 'qt')" pkg="mav_tracker_nodes" type="qt_preview.py"
+          name="gpu_viewer" output="screen" required="true"/>
+    <group if="$(eval arg('rqt') and arg('viewer') == 'rqt')">
       <node if="$(arg fullscreen)" pkg="mav_tracker_nodes" type="rqt_fullscreen.py"
             name="gpu_viewer" args="/mav/debug_image" output="screen"/>
       <node unless="$(arg fullscreen)" pkg="rqt_image_view" type="rqt_image_view"

@@ -35,6 +35,15 @@ pwsh -File .\mgmd-linux\scripts\showcase.ps1 enable_lac:=false enable_lad:=false
 
 ## ROS 入口与参数
 
+本机有 `mgmd-ros-display` 显示桥时，也可以从 Windows 打开容器内的 rqt 窗口。该入口使用 WSLg 显示，预览订阅和绘制在 Linux 容器内完成。
+
+```powershell
+docker start mgmd-ros mgmd-ros-display
+docker exec -u valuelesser -e DISPLAY=127.0.0.1:47 -e QT_X11_NO_MITSHM=1 -e ROS_MASTER_URI=http://127.0.0.1:11841 -e ROS_IP=127.0.0.1 mgmd-ros bash -lc 'source ~/mgmd-showcase/mgmd-linux/scripts/showcase_env.sh && exec roslaunch -p 11841 mav_tracker_nodes showcase.launch'
+```
+
+项目自带 rqt 窗口已通过短片启动验证。全片绘制间隔来自另一轮使用轻量 Qt 查看器的测量。[WSLg 测量摘要](outputs/tables/wslg_preview_20261207.json)
+
 `showcase.launch` 提供演示默认值，包括 29.97 Hz 回放、12 窗预热和默认视频的 25 帧解码对齐。它调用底层的 `track_gpu.launch`。需要直接控制解码、计算流数或调度方式时，可使用 `track_gpu.launch`。
 
 在已配置图形显示的 ROS 环境中，launch 会一并打开全屏 rqt，按 Esc 可切回普通窗口。当前 Windows Docker 采用上面的原生播放器。容器没有 X 显示时可加 `rqt:=false`，图像仍发布到 `/mav/debug_image`。

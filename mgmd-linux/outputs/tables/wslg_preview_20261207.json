@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-07",
+  "runtime_equivalent_to": "d4fa7fb",
+  "environment": "mgmd-ros / ROS Noetic / RTX 3050 Laptop GPU / Qt 5.12.8 / WSLg",
+  "display_path": "in-container ROS subscriber and Qt painter, existing X11 bridge to WSLg",
+  "video": "phantom30",
+  "source_rate": "30000/1001",
+  "source_resolution": [1920, 1080],
+  "window_size": [1280, 720],
+  "frames_read": 1498,
+  "detection_windows_processed": 1462,
+  "detection_windows_skipped": 34,
+  "ros_preview_frames_published": 1496,
+  "ros_preview_frames_received": 1496,
+  "qt_unique_frames_painted": 1492,
+  "qt_paint_fps": 29.9,
+  "qt_paint_interval_ms": {"p50": 33.2, "p95": 48.17, "max": 122.67},
+  "ros_preview_publish_interval_ms": {"p50": 32.869, "p95": 47.463},
+  "measurement_endpoint": "Qt paintEvent completion; Windows desktop compositor presentation not measured"
+}

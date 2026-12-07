@@ -40,6 +40,18 @@
 .\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_terminal.ps1 -Video /data/videos/phantom70.mp4
 ```
 
+## 保存位置并离线生成带框视频
+
+在 Windows 工作区根目录运行：
+
+```powershell
+.\mgmd-all-in-gpu\mgmd-linux\scripts\showcase_export.ps1
+```
+
+脚本先关闭预览并不限速检测完整视频，把有结果的源帧坐标写入 `detections.jsonl`。检测结束后才复制源视频，在 Windows 用 FFmpeg 按帧叠加检测框、轨迹 ID 和置信度，不开预览窗口。产物位于 `mgmd-exports` 的本次运行目录，最终视频为 `annotated.mp4`。
+
+换片用 `-Video /data/videos/phantom70.mp4`，不同帧率可额外传 `-Rate`。运行目录也保存了 `source.mp4` 和 `metadata.json`，可交给 `render_detection_video.ps1 -RunDirectory <运行目录>` 独立合成视频。合成时按回放的前导帧偏移对齐源帧，片头、片尾及无检测结果的帧照常保留。
+
 ## 图形预览与讲解顺序
 
 在当前 Windows 工作区根目录打开 PowerShell 7，确认 Docker Desktop 和 `mgmd-ros` 正在运行，然后执行这条命令。脚本会启动独立 ROS master 和 Windows FFplay，播完自动退出。

@@ -1,0 +1,1205 @@
+{
+  "config": {
+    "baseline": "3490b09",
+    "gpu": "RTX 3050 Laptop GPU",
+    "resolution": [
+      3840,
+      2160
+    ],
+    "source_fps": "30000/1001",
+    "lanes": 1,
+    "preview": false,
+    "min_area": 60,
+    "warmup_windows": 12,
+    "iou_threshold": 0.5,
+    "source_annotation_frames": [
+      2,
+      201
+    ],
+    "log_frame_offsets": {
+      "phantom30": 25,
+      "phantom58": 23,
+      "phantom63": 30
+    },
+    "checked_reference_frames_per_clip": 80,
+    "track_capacity": 12288,
+    "candidate_capacity": 3072,
+    "lad_batch": true,
+    "lad_graph": true
+  },
+  "fixed": {
+    "phantom08": {
+      "base": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 162,
+        "seconds": 9.877,
+        "fps": 20.25,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            19.4,
+            24.04
+          ],
+          "TF": [
+            6.6,
+            13.31
+          ],
+          "LAC": [
+            12.1,
+            22.65
+          ],
+          "LAD": [
+            8.66,
+            23.42
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            5.592,
+            8.147
+          ],
+          "morphology": [
+            2.88,
+            4.42
+          ],
+          "CCL": [
+            2.732,
+            6.151
+          ],
+          "RANSAC": [
+            2.334,
+            3.588
+          ],
+          "LK": [
+            2.214,
+            3.453
+          ],
+          "threshold_median": [
+            2.09,
+            3.35
+          ],
+          "warp": [
+            1.236,
+            2.15
+          ],
+          "gray": [
+            0.315,
+            0.491
+          ]
+        },
+        "ccl_regions_mean_ms": 8.324,
+        "quality": {
+          "tp": 143,
+          "fp": 34,
+          "fn": 57,
+          "recall": 0.715,
+          "precision": 0.807909604519774,
+          "f1": 0.7586206896551724
+        }
+      },
+      "fused": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 162,
+        "seconds": 9.634,
+        "fps": 20.76,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            18.28,
+            22.57
+          ],
+          "TF": [
+            6.73,
+            13.47
+          ],
+          "LAC": [
+            11.71,
+            22.1
+          ],
+          "LAD": [
+            8.9,
+            24.03
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            5.145,
+            7.219
+          ],
+          "morphology": [
+            2.916,
+            5.005
+          ],
+          "RANSAC": [
+            2.298,
+            3.104
+          ],
+          "CCL": [
+            2.204,
+            5.175
+          ],
+          "LK": [
+            2.155,
+            2.943
+          ],
+          "threshold_median": [
+            2.066,
+            3.245
+          ],
+          "warp": [
+            1.19,
+            2.059
+          ],
+          "gray": [
+            0.298,
+            0.45
+          ]
+        },
+        "ccl_regions_mean_ms": 7.349,
+        "quality": {
+          "tp": 143,
+          "fp": 34,
+          "fn": 57,
+          "recall": 0.715,
+          "precision": 0.807909604519774,
+          "f1": 0.7586206896551724
+        }
+      },
+      "exact_detections_windows": 38,
+      "exact_detection_geometry_windows": 199,
+      "exact_match_count_windows": 200,
+      "max_detection_coordinate_delta_px": 1.0,
+      "max_confidence_delta_same_box": 0.000851750373840332
+    },
+    "phantom30": {
+      "base": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 192,
+        "seconds": 9.87,
+        "fps": 20.26,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            21.79,
+            24.65
+          ],
+          "TF": [
+            5.94,
+            9.78
+          ],
+          "LAC": [
+            12.36,
+            21.22
+          ],
+          "LAD": [
+            6.54,
+            15.32
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            6.223,
+            8.37
+          ],
+          "CCL": [
+            4.448,
+            5.953
+          ],
+          "morphology": [
+            2.84,
+            4.305
+          ],
+          "RANSAC": [
+            2.3,
+            3.402
+          ],
+          "LK": [
+            2.295,
+            3.565
+          ],
+          "threshold_median": [
+            2.098,
+            3.289
+          ],
+          "warp": [
+            1.274,
+            2.065
+          ],
+          "gray": [
+            0.308,
+            0.47
+          ]
+        },
+        "ccl_regions_mean_ms": 10.671,
+        "quality": {
+          "tp": 191,
+          "fp": 2,
+          "fn": 9,
+          "recall": 0.955,
+          "precision": 0.9896373056994818,
+          "f1": 0.9720101781170484
+        }
+      },
+      "fused": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 192,
+        "seconds": 9.531,
+        "fps": 20.98,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            19.8,
+            22.49
+          ],
+          "TF": [
+            5.92,
+            9.83
+          ],
+          "LAC": [
+            12.29,
+            20.96
+          ],
+          "LAD": [
+            6.98,
+            15.01
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            5.163,
+            7.509
+          ],
+          "CCL": [
+            3.613,
+            5.035
+          ],
+          "morphology": [
+            2.818,
+            4.458
+          ],
+          "RANSAC": [
+            2.368,
+            3.536
+          ],
+          "LK": [
+            2.236,
+            3.583
+          ],
+          "threshold_median": [
+            2.032,
+            2.852
+          ],
+          "warp": [
+            1.209,
+            2.044
+          ],
+          "gray": [
+            0.353,
+            0.455
+          ]
+        },
+        "ccl_regions_mean_ms": 8.776,
+        "quality": {
+          "tp": 191,
+          "fp": 2,
+          "fn": 9,
+          "recall": 0.955,
+          "precision": 0.9896373056994818,
+          "f1": 0.9720101781170484
+        }
+      },
+      "exact_detections_windows": 8,
+      "exact_detection_geometry_windows": 199,
+      "exact_match_count_windows": 200,
+      "max_detection_coordinate_delta_px": 1.0,
+      "max_confidence_delta_same_box": 0.0004894733428955078
+    },
+    "phantom58": {
+      "base": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 122,
+        "seconds": 7.129,
+        "fps": 28.05,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            19.73,
+            24.95
+          ],
+          "TF": [
+            2.17,
+            5.33
+          ],
+          "LAC": [
+            9.93,
+            17.45
+          ],
+          "LAD": [
+            1.12,
+            4.75
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            5.806,
+            9.581
+          ],
+          "morphology": [
+            3.192,
+            5.996
+          ],
+          "LK": [
+            2.646,
+            5.584
+          ],
+          "RANSAC": [
+            2.412,
+            3.801
+          ],
+          "threshold_median": [
+            2.362,
+            5.189
+          ],
+          "warp": [
+            1.489,
+            3.358
+          ],
+          "CCL": [
+            1.478,
+            3.31
+          ],
+          "gray": [
+            0.342,
+            0.55
+          ]
+        },
+        "ccl_regions_mean_ms": 7.284,
+        "quality": {
+          "tp": 78,
+          "fp": 48,
+          "fn": 122,
+          "recall": 0.39,
+          "precision": 0.6190476190476191,
+          "f1": 0.4785276073619632
+        }
+      },
+      "fused": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 122,
+        "seconds": 6.432,
+        "fps": 31.09,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            17.02,
+            19.49
+          ],
+          "TF": [
+            2.08,
+            5.18
+          ],
+          "LAC": [
+            9.33,
+            17.21
+          ],
+          "LAD": [
+            1.12,
+            5.27
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            4.995,
+            7.356
+          ],
+          "morphology": [
+            2.868,
+            4.169
+          ],
+          "LK": [
+            2.325,
+            3.517
+          ],
+          "RANSAC": [
+            2.25,
+            3.113
+          ],
+          "threshold_median": [
+            2.082,
+            3.242
+          ],
+          "warp": [
+            1.24,
+            1.99
+          ],
+          "CCL": [
+            0.951,
+            2.1
+          ],
+          "gray": [
+            0.302,
+            0.446
+          ]
+        },
+        "ccl_regions_mean_ms": 5.946,
+        "quality": {
+          "tp": 78,
+          "fp": 48,
+          "fn": 122,
+          "recall": 0.39,
+          "precision": 0.6190476190476191,
+          "f1": 0.4785276073619632
+        }
+      },
+      "exact_detections_windows": 78,
+      "exact_detection_geometry_windows": 200,
+      "exact_match_count_windows": 200,
+      "max_detection_coordinate_delta_px": 0.0,
+      "max_confidence_delta_same_box": 0.0002785325050354004
+    },
+    "phantom63": {
+      "base": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 59,
+        "seconds": 9.607,
+        "fps": 20.82,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            25.45,
+            29.93
+          ],
+          "TF": [
+            5.64,
+            8.36
+          ],
+          "LAC": [
+            10.45,
+            19.42
+          ],
+          "LAD": [
+            3.93,
+            10.55
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "CCL": [
+            7.233,
+            11.594
+          ],
+          "region_stats": [
+            6.622,
+            9.454
+          ],
+          "LK": [
+            2.989,
+            3.355
+          ],
+          "morphology": [
+            2.779,
+            4.21
+          ],
+          "RANSAC": [
+            2.201,
+            3.056
+          ],
+          "threshold_median": [
+            2.069,
+            3.358
+          ],
+          "warp": [
+            1.228,
+            2.088
+          ],
+          "gray": [
+            0.324,
+            0.505
+          ]
+        },
+        "ccl_regions_mean_ms": 13.855,
+        "quality": {
+          "tp": 29,
+          "fp": 36,
+          "fn": 171,
+          "recall": 0.145,
+          "precision": 0.4461538461538462,
+          "f1": 0.2188679245283019
+        }
+      },
+      "fused": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 59,
+        "seconds": 9.129,
+        "fps": 21.91,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            22.56,
+            26.62
+          ],
+          "TF": [
+            5.69,
+            8.94
+          ],
+          "LAC": [
+            10.56,
+            18.83
+          ],
+          "LAD": [
+            4.21,
+            12.02
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "CCL": [
+            6.096,
+            10.191
+          ],
+          "region_stats": [
+            5.341,
+            7.341
+          ],
+          "morphology": [
+            2.84,
+            4.157
+          ],
+          "LK": [
+            2.367,
+            3.397
+          ],
+          "RANSAC": [
+            2.232,
+            3.192
+          ],
+          "threshold_median": [
+            2.122,
+            3.348
+          ],
+          "warp": [
+            1.222,
+            2.121
+          ],
+          "gray": [
+            0.337,
+            0.51
+          ]
+        },
+        "ccl_regions_mean_ms": 11.437000000000001,
+        "quality": {
+          "tp": 29,
+          "fp": 36,
+          "fn": 171,
+          "recall": 0.145,
+          "precision": 0.4461538461538462,
+          "f1": 0.2188679245283019
+        }
+      },
+      "exact_detections_windows": 141,
+      "exact_detection_geometry_windows": 200,
+      "exact_match_count_windows": 200,
+      "max_detection_coordinate_delta_px": 0.0,
+      "max_confidence_delta_same_box": 0.00036460161209106445
+    },
+    "phantom70": {
+      "base": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 160,
+        "seconds": 5.919,
+        "fps": 33.79,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            17.26,
+            19.91
+          ],
+          "TF": [
+            1.48,
+            3.43
+          ],
+          "LAC": [
+            6.44,
+            13.46
+          ],
+          "LAD": [
+            1.81,
+            6.81
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            5.105,
+            7.168
+          ],
+          "morphology": [
+            2.834,
+            4.09
+          ],
+          "RANSAC": [
+            2.251,
+            3.144
+          ],
+          "LK": [
+            2.199,
+            3.328
+          ],
+          "threshold_median": [
+            2.006,
+            2.974
+          ],
+          "CCL": [
+            1.311,
+            2.632
+          ],
+          "warp": [
+            1.229,
+            2.095
+          ],
+          "gray": [
+            0.317,
+            0.462
+          ]
+        },
+        "ccl_regions_mean_ms": 6.416,
+        "quality": {
+          "tp": 152,
+          "fp": 8,
+          "fn": 48,
+          "recall": 0.76,
+          "precision": 0.95,
+          "f1": 0.8444444444444444
+        }
+      },
+      "fused": {
+        "read": 202,
+        "processed": 200,
+        "skipped": 0,
+        "detection_frames": 160,
+        "seconds": 6.054,
+        "fps": 33.03,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            17.12,
+            19.72
+          ],
+          "TF": [
+            1.53,
+            3.02
+          ],
+          "LAC": [
+            6.75,
+            13.23
+          ],
+          "LAD": [
+            2.11,
+            8.39
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            4.903,
+            6.772
+          ],
+          "morphology": [
+            2.903,
+            4.295
+          ],
+          "RANSAC": [
+            2.391,
+            3.527
+          ],
+          "LK": [
+            2.286,
+            3.47
+          ],
+          "threshold_median": [
+            2.126,
+            3.22
+          ],
+          "warp": [
+            1.248,
+            2.087
+          ],
+          "CCL": [
+            0.933,
+            2.113
+          ],
+          "gray": [
+            0.324,
+            0.533
+          ]
+        },
+        "ccl_regions_mean_ms": 5.835999999999999,
+        "quality": {
+          "tp": 152,
+          "fp": 8,
+          "fn": 48,
+          "recall": 0.76,
+          "precision": 0.95,
+          "f1": 0.8444444444444444
+        }
+      },
+      "exact_detections_windows": 42,
+      "exact_detection_geometry_windows": 200,
+      "exact_match_count_windows": 200,
+      "max_detection_coordinate_delta_px": 0.0,
+      "max_confidence_delta_same_box": 0.00011056661605834961
+    }
+  },
+  "fixed_totals": {
+    "base": {
+      "quality": {
+        "tp": 593,
+        "fp": 128,
+        "fn": 407,
+        "recall": 0.593,
+        "precision": 0.8224687933425797,
+        "f1": 0.6891342242882045
+      },
+      "fps": 23.583793217301075,
+      "mfe_mean_ms": 20.726,
+      "ccl_regions_mean_ms": 9.31
+    },
+    "fused": {
+      "quality": {
+        "tp": 593,
+        "fp": 128,
+        "fn": 407,
+        "recall": 0.593,
+        "precision": 0.8224687933425797,
+        "f1": 0.6891342242882045
+      },
+      "fps": 24.521824423737126,
+      "mfe_mean_ms": 18.956,
+      "ccl_regions_mean_ms": 7.8688
+    }
+  },
+  "fixed_comparison": {
+    "exact_detection_geometry_windows": 998,
+    "exact_match_count_windows": 1000,
+    "exact_detections_windows": 307,
+    "max_detection_coordinate_delta_px": 1.0,
+    "max_confidence_delta_same_box": 0.000851750373840332,
+    "synthetic_masks_exact": 42
+  },
+  "same_mask_candidate_parity": {
+    "phantom58": {
+      "formal_windows": 200,
+      "warmup_windows": 12,
+      "exact_windows": 212,
+      "max_candidate_count": 423
+    },
+    "phantom63": {
+      "formal_windows": 200,
+      "warmup_windows": 12,
+      "exact_windows": 212,
+      "max_candidate_count": 345
+    }
+  },
+  "live": {
+    "phantom08": {
+      "base": {
+        "read": 1501,
+        "processed": 735,
+        "skipped": 764,
+        "detection_frames": 464,
+        "seconds": 50.114,
+        "fps": 14.67,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            23.65,
+            32.85
+          ],
+          "TF": [
+            12.45,
+            22.45
+          ],
+          "LAC": [
+            10.1,
+            23.88
+          ],
+          "LAD": [
+            13.83,
+            28.4
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            6.178,
+            8.92
+          ],
+          "CCL": [
+            4.63,
+            9.007
+          ],
+          "morphology": [
+            3.091,
+            5.23
+          ],
+          "LK": [
+            2.721,
+            4.396
+          ],
+          "RANSAC": [
+            2.65,
+            4.244
+          ],
+          "threshold_median": [
+            2.298,
+            3.755
+          ],
+          "warp": [
+            1.36,
+            2.492
+          ],
+          "gray": [
+            0.713,
+            1.597
+          ]
+        },
+        "ccl_regions_mean_ms": 10.808,
+        "detection_latency_ms_p50_p95": [
+          119.6,
+          155.91
+        ]
+      },
+      "fused": {
+        "read": 1501,
+        "processed": 788,
+        "skipped": 711,
+        "detection_frames": 478,
+        "seconds": 50.113,
+        "fps": 15.72,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            20.84,
+            24.96
+          ],
+          "TF": [
+            12.67,
+            21.93
+          ],
+          "LAC": [
+            9.59,
+            22.69
+          ],
+          "LAD": [
+            13.76,
+            28.04
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            5.173,
+            6.937
+          ],
+          "CCL": [
+            3.595,
+            6.511
+          ],
+          "morphology": [
+            2.898,
+            4.096
+          ],
+          "LK": [
+            2.584,
+            3.849
+          ],
+          "RANSAC": [
+            2.466,
+            3.65
+          ],
+          "threshold_median": [
+            2.187,
+            3.36
+          ],
+          "warp": [
+            1.307,
+            2.155
+          ],
+          "gray": [
+            0.625,
+            1.262
+          ]
+        },
+        "ccl_regions_mean_ms": 8.768,
+        "detection_latency_ms_p50_p95": [
+          116.07,
+          146.39
+        ]
+      }
+    },
+    "phantom58": {
+      "base": {
+        "read": 2218,
+        "processed": 2185,
+        "skipped": 31,
+        "detection_frames": 1447,
+        "seconds": 73.997,
+        "fps": 29.53,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            17.7,
+            20.69
+          ],
+          "TF": [
+            1.58,
+            4.27
+          ],
+          "LAC": [
+            3.98,
+            12.64
+          ],
+          "LAD": [
+            1.02,
+            4.98
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            4.994,
+            7.045
+          ],
+          "morphology": [
+            2.883,
+            4.308
+          ],
+          "LK": [
+            2.484,
+            3.79
+          ],
+          "RANSAC": [
+            2.324,
+            3.367
+          ],
+          "threshold_median": [
+            2.117,
+            3.258
+          ],
+          "CCL": [
+            1.313,
+            2.459
+          ],
+          "warp": [
+            1.233,
+            2.057
+          ],
+          "gray": [
+            0.341,
+            0.521
+          ]
+        },
+        "ccl_regions_mean_ms": 6.3069999999999995,
+        "detection_latency_ms_p50_p95": [
+          60.59,
+          94.53
+        ]
+      },
+      "fused": {
+        "read": 2218,
+        "processed": 2187,
+        "skipped": 29,
+        "detection_frames": 1429,
+        "seconds": 74.0,
+        "fps": 29.55,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            17.19,
+            20.12
+          ],
+          "TF": [
+            1.59,
+            4.4
+          ],
+          "LAC": [
+            3.95,
+            12.26
+          ],
+          "LAD": [
+            1.04,
+            4.86
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "region_stats": [
+            4.838,
+            6.834
+          ],
+          "morphology": [
+            2.89,
+            4.545
+          ],
+          "LK": [
+            2.52,
+            3.833
+          ],
+          "RANSAC": [
+            2.312,
+            3.39
+          ],
+          "threshold_median": [
+            2.097,
+            3.252
+          ],
+          "warp": [
+            1.268,
+            2.105
+          ],
+          "CCL": [
+            0.902,
+            1.84
+          ],
+          "gray": [
+            0.354,
+            0.532
+          ]
+        },
+        "ccl_regions_mean_ms": 5.74,
+        "detection_latency_ms_p50_p95": [
+          60.05,
+          91.54
+        ]
+      }
+    },
+    "phantom63": {
+      "base": {
+        "read": 1799,
+        "processed": 1294,
+        "skipped": 503,
+        "detection_frames": 252,
+        "seconds": 60.057,
+        "fps": 21.55,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            26.16,
+            32.6
+          ],
+          "TF": [
+            6.1,
+            9.76
+          ],
+          "LAC": [
+            5.79,
+            16.84
+          ],
+          "LAD": [
+            4.49,
+            12.43
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "CCL": [
+            7.332,
+            11.859
+          ],
+          "region_stats": [
+            6.596,
+            9.431
+          ],
+          "morphology": [
+            2.897,
+            4.392
+          ],
+          "LK": [
+            2.769,
+            4.091
+          ],
+          "RANSAC": [
+            2.565,
+            3.799
+          ],
+          "threshold_median": [
+            2.21,
+            3.539
+          ],
+          "warp": [
+            1.335,
+            2.284
+          ],
+          "gray": [
+            0.45,
+            0.994
+          ]
+        },
+        "ccl_regions_mean_ms": 13.928,
+        "detection_latency_ms_p50_p95": [
+          100.29,
+          119.88
+        ]
+      },
+      "fused": {
+        "read": 1799,
+        "processed": 1391,
+        "skipped": 406,
+        "detection_frames": 336,
+        "seconds": 60.039,
+        "fps": 23.17,
+        "stages_ms_mean_p95": {
+          "MFE": [
+            23.83,
+            28.52
+          ],
+          "TF": [
+            5.99,
+            9.59
+          ],
+          "LAC": [
+            5.6,
+            16.28
+          ],
+          "LAD": [
+            4.18,
+            11.9
+          ]
+        },
+        "mfe_ms_mean_p95": {
+          "CCL": [
+            6.222,
+            10.05
+          ],
+          "region_stats": [
+            5.284,
+            7.361
+          ],
+          "morphology": [
+            2.931,
+            4.517
+          ],
+          "LK": [
+            2.794,
+            4.243
+          ],
+          "RANSAC": [
+            2.551,
+            3.821
+          ],
+          "threshold_median": [
+            2.261,
+            3.693
+          ],
+          "warp": [
+            1.355,
+            2.405
+          ],
+          "gray": [
+            0.421,
+            0.894
+          ]
+        },
+        "ccl_regions_mean_ms": 11.506,
+        "detection_latency_ms_p50_p95": [
+          96.99,
+          117.17
+        ]
+      }
+    }
+  }
+}

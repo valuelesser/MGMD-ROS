@@ -1,0 +1,213 @@
+{
+  "config": {
+    "resolution": [
+      3840,
+      2160
+    ],
+    "source_fps": "30000/1001",
+    "min_area": 60,
+    "compute_lanes": 1,
+    "preview": false,
+    "gpu": "RTX 3050 Laptop GPU",
+    "cuda_toolkit": "12.1",
+    "baseline_commit": "37c410054208b527afd3169025f8e40cfabcb151",
+    "track_capacity": 12288,
+    "candidate_capacity": 3072,
+    "base_cost_blocks": 294912,
+    "stride_cost_blocks": 256,
+    "block_threads": 128,
+    "warmup_windows": 12,
+    "lad_graph": true,
+    "lad_batch": true
+  },
+  "clips": {
+    "phantom08": {
+      "fixed": {
+        "base": {
+          "timed_windows": 200,
+          "mean_ms": {
+            "iou_costs": 0.6888936,
+            "iou_solve": 1.8415256,
+            "unmatched": 0.08151552,
+            "distance_costs": 0.6457752,
+            "distance_solve": 1.3907408
+          },
+          "p95_ms": {
+            "iou_costs": 0.8717824000000001,
+            "iou_solve": 4.130304,
+            "unmatched": 0.13824,
+            "distance_costs": 0.7772160000000001,
+            "distance_solve": 3.193344
+          }
+        },
+        "stride": {
+          "timed_windows": 200,
+          "mean_ms": {
+            "iou_costs": 0.1527616,
+            "iou_solve": 1.72780016,
+            "unmatched": 0.08400304,
+            "distance_costs": 0.1364584,
+            "distance_solve": 1.38027024
+          },
+          "p95_ms": {
+            "iou_costs": 0.3207168,
+            "iou_solve": 3.9305727999999998,
+            "unmatched": 0.1352704,
+            "distance_costs": 0.24791039999999998,
+            "distance_solve": 3.2134144000000004
+          }
+        },
+        "trace_windows": 212,
+        "trace_equal": true
+      },
+      "live": {
+        "base": {
+          "read": 1501,
+          "processed": 826,
+          "skipped": 673,
+          "detection_frames": 516,
+          "wall_s": 50.104,
+          "fps": 16.49,
+          "stages_ms_mean_p95": {
+            "MFE": [
+              20.79,
+              25.54
+            ],
+            "TF": [
+              12.42,
+              20.8
+            ],
+            "LAC": [
+              8.85,
+              21.27
+            ],
+            "LAD": [
+              12.82,
+              27.1
+            ]
+          }
+        },
+        "stride": {
+          "read": 1501,
+          "processed": 847,
+          "skipped": 652,
+          "detection_frames": 520,
+          "wall_s": 50.11,
+          "fps": 16.9,
+          "stages_ms_mean_p95": {
+            "MFE": [
+              20.82,
+              25.49
+            ],
+            "TF": [
+              11.12,
+              19.56
+            ],
+            "LAC": [
+              8.94,
+              21.75
+            ],
+            "LAD": [
+              12.82,
+              26.77
+            ]
+          }
+        }
+      }
+    },
+    "phantom30": {
+      "fixed": {
+        "base": {
+          "timed_windows": 200,
+          "mean_ms": {
+            "iou_costs": 0.6456048,
+            "iou_solve": 1.53123792,
+            "unmatched": 0.08369152,
+            "distance_costs": 0.65249808,
+            "distance_solve": 1.37722432
+          },
+          "p95_ms": {
+            "iou_costs": 0.7364608000000001,
+            "iou_solve": 2.7792896,
+            "unmatched": 0.11161600000000002,
+            "distance_costs": 0.8822784,
+            "distance_solve": 2.893977600000001
+          }
+        },
+        "stride": {
+          "timed_windows": 200,
+          "mean_ms": {
+            "iou_costs": 0.11521232000000001,
+            "iou_solve": 1.43843856,
+            "unmatched": 0.06988816,
+            "distance_costs": 0.10050016,
+            "distance_solve": 1.39951184
+          },
+          "p95_ms": {
+            "iou_costs": 0.18334720000000002,
+            "iou_solve": 2.4082432000000003,
+            "unmatched": 0.1055232,
+            "distance_costs": 0.1660928,
+            "distance_solve": 3.1379968000000003
+          }
+        },
+        "trace_windows": 212,
+        "trace_equal": true
+      },
+      "live": {
+        "base": {
+          "read": 1498,
+          "processed": 1252,
+          "skipped": 244,
+          "detection_frames": 860,
+          "wall_s": 49.996,
+          "fps": 25.04,
+          "stages_ms_mean_p95": {
+            "MFE": [
+              21.1,
+              24.1
+            ],
+            "TF": [
+              5.1,
+              8.37
+            ],
+            "LAC": [
+              4.82,
+              13.85
+            ],
+            "LAD": [
+              5.75,
+              13.93
+            ]
+          }
+        },
+        "stride": {
+          "read": 1498,
+          "processed": 1305,
+          "skipped": 191,
+          "detection_frames": 908,
+          "wall_s": 49.991,
+          "fps": 26.1,
+          "stages_ms_mean_p95": {
+            "MFE": [
+              20.98,
+              24.03
+            ],
+            "TF": [
+              3.93,
+              6.98
+            ],
+            "LAC": [
+              4.73,
+              13.54
+            ],
+            "LAD": [
+              5.54,
+              13.73
+            ]
+          }
+        }
+      }
+    }
+  }
+}

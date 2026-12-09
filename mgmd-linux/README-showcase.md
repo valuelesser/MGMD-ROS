@@ -99,7 +99,7 @@ docker cp $bundle mgmd-ros:/tmp/mgmd-showcase.tgz
 docker exec -u valuelesser mgmd-ros bash -c 'set -e; d="$HOME/mgmd-showcase/mgmd-linux"; mkdir -p "$d"; cd "$d"; tar xzf /tmp/mgmd-showcase.tgz; sed -i "s/\r$//" scripts/*.sh ros1_ws/src/mav_tracker/mav_tracker_nodes/scripts/*.py; chmod +x ros1_ws/src/mav_tracker/mav_tracker_nodes/scripts/*.py'
 ```
 
-在容器运行目录构建 GPU 常驻、融合灰度和运动掩膜所需的三个 CUDA 库。构建默认使用 `sm_86`，适用于 RTX 3050 Laptop GPU。可用 `MGMD_CUDA_ARCH` 指定其他架构，或设置 `MGMD_GPU_LIBRARY_DIR` 指定构建及运行目录。
+在容器运行目录构建跟踪配对、BUF 连通域、GPU 常驻算子、融合灰度和运动掩膜所需的五个 CUDA 库。构建默认使用 `sm_86`，适用于 RTX 3050 Laptop GPU。可用 `MGMD_CUDA_ARCH` 指定其他架构，或设置 `MGMD_GPU_LIBRARY_DIR` 指定构建及运行目录。
 
 ```bash
 cd ~/mgmd-showcase/mgmd-linux

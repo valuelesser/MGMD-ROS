@@ -24,6 +24,7 @@
   <arg name="limit" default="0"/>
   <include file="$(find mav_tracker_nodes)/launch/track_gpu.launch">
     <arg name="video" value="$(arg video)"/>
+    <arg name="cuda_library_dir" value="$(arg cuda_library_dir)"/>
     <arg name="rate" value="$(arg rate)"/>
     <arg name="decoder_leading_frames" value="$(arg decoder_leading_frames)"/>
     <arg name="resident_split_head" value="$(arg resident_split_head)"/>

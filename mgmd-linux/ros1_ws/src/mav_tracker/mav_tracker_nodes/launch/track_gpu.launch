@@ -3,19 +3,19 @@
   <arg name="decoder_library" default="/tmp/mgmd-cuda-decoder.so"/>
   <arg name="decoder_backend" default="opencv"/>
   <arg name="decoder_leading_frames" default="0"/>
-  <arg name="tf_library" default="/tmp/mgmd-tf-g3.so"/>
+  <arg name="cuda_library_dir" default="$(optenv MGMD_GPU_LIBRARY_DIR /tmp)"/>
+  <arg name="tf_library" default="$(arg cuda_library_dir)/mgmd-tf-g3.so"/>
   <arg name="rate" default="30"/>
   <arg name="realtime" default="true"/>
   <arg name="profile_mfe" default="true"/>
   <arg name="reuse_gray" default="true"/>
   <arg name="warmup_frames" default="0"/>
-  <arg name="buf_ccl_library" default="/tmp/mgmd-buf-ccl.so"/>
+  <arg name="buf_ccl_library" default="$(arg cuda_library_dir)/mgmd-buf-ccl.so"/>
   <arg name="profile_wall" default="false"/>
   <arg name="warp_backend" default="opencv"/>
   <arg name="pipeline_mode" default="parity"/>
   <arg name="compute_lanes" default="$(eval 1 if arg('pipeline_mode') == 'parity' else 2)"/>
   <arg name="dispatch_idle" default="$(eval arg('compute_lanes') == 2)"/>
-  <arg name="cuda_library_dir" default="$(optenv MGMD_GPU_LIBRARY_DIR /tmp)"/>
   <arg name="gpu_optimizations" default="true"/>
   <arg name="resident_split_head" default="$(arg gpu_optimizations)"/>
   <arg name="resident_library" default="$(eval arg('cuda_library_dir') + '/mgmd-all-in-gpu.so' if arg('gpu_optimizations') and arg('pipeline_mode') == 'parity' and arg('decoder_backend') == 'opencv' else '')"/>

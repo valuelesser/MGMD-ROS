@@ -368,12 +368,54 @@ __global__ void solve(Workspace w, bool secondary)
     }
 }
 
+#ifdef MGMD_SPARSE_ROWS
+// Remove rows that have no eligible edge before rectangular assignment.
+// Keep every column so finish() still sees unmatched detections in source order.
+__global__ void mark_rows(Workspace w, const Box *boxes, bool secondary)
+{
+    if (w.ctl->error)
+        return;
+    for (int r = blockIdx.x; r < w.ctl->rows; r += gridDim.x) {
+        const Box a = w.predictions[w.row_map[r]];
+        bool valid = false;
+        for (int c = threadIdx.x; c < w.ctl->cols && !valid; c += blockDim.x) {
+            const Box b = boxes[w.col_map[c]];
+            if (secondary) {
+                const double radius = diagonal(a) + diagonal(b);
+                valid = radius > 0 && center_distance(a, b) / radius <= 1;
+            } else {
+                // Even sub-threshold overlaps affect the first assignment.
+                valid = overlap(a, b) > 0;
+            }
+        }
+        const int any = __syncthreads_or(valid);
+        if (threadIdx.x == 0)
+            w.seen_rows[r] = any;
+    }
+}
+
+__global__ void compact_rows(Workspace w)
+{
+    if (w.ctl->error)
+        return;
+    int count = 0;
+    for (int r = 0; r < w.ctl->rows; ++r)
+        if (w.seen_rows[r])
+            w.row_map[count++] = w.row_map[r];
+    w.ctl->rows = count;
+}
+#endif
+
 __global__ void unmatched(Workspace w)
 {
     if (w.ctl->error)
         return;
     int rows = 0, cols = 0;
+#ifdef MGMD_SPARSE_ROWS
+    for (int r = 0; r < w.ctl->active; ++r)
+#else
     for (int r = 0; r < w.ctl->rows; ++r)
+#endif
         if (w.match[r] < 0)
             w.row_map[rows++] = r;
     for (int c = 0; c < w.ctl->cols; ++c)
@@ -472,9 +514,17 @@ extern "C" int mgmd_tf_step(
     const int pairs = min(256, (w.track_capacity * w.det_capacity + threads - 1) / threads);
     begin<<<1, 1, 0, stream>>>(w, count, supplied, out);
     predict_and_map<<<grid, threads, 0, stream>>>(w, frame);
+#ifdef MGMD_SPARSE_ROWS
+    mark_rows<<<256, threads, 0, stream>>>(w, boxes, false);
+    compact_rows<<<1, 1, 0, stream>>>(w);
+#endif
     costs<<<pairs, threads, 0, stream>>>(w, boxes, false);
     solve<<<1, solver_threads, 0, stream>>>(w, false);
     unmatched<<<1, 1, 0, stream>>>(w);
+#ifdef MGMD_SPARSE_ROWS
+    mark_rows<<<256, threads, 0, stream>>>(w, boxes, true);
+    compact_rows<<<1, 1, 0, stream>>>(w);
+#endif
     costs<<<pairs, threads, 0, stream>>>(w, boxes, true);
     solve<<<1, solver_threads, 0, stream>>>(w, true);
     update_tracks<<<grid, threads, 0, stream>>>(w, boxes, scores, frame);

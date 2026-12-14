@@ -12,8 +12,8 @@ import torch
 from mgmd_onnx import cuda_pipeline
 
 
-class TensorRtLad:
-    def __init__(self, onnx_bytes, stream):
+class TensorRtModel:
+    def __init__(self, onnx_bytes, stream, lac=False):
         import onnx
         import tensorrt_bindings as trt
 
@@ -33,7 +33,12 @@ class TensorRtLad:
             config.set_flag(trt.BuilderFlag.FP16)
             config.builder_optimization_level = 1
             config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, 512 << 20)
-            print(f"Building LAD TensorRT plan for batch={network.get_input(0).shape[0]}", flush=True)
+            if lac:
+                profile = builder.create_optimization_profile()
+                profile.set_shape(network.get_input(0).name, (1, 3, 32, 32),
+                                  (320, 3, 32, 32), (3072, 3, 32, 32))
+                config.add_optimization_profile(profile)
+            print(f"Building TensorRT plan for {network.get_input(0).shape}", flush=True)
             plan = builder.build_serialized_network(network, config)
             if plan is None:
                 raise RuntimeError("TensorRT LAD engine build failed")
@@ -53,12 +58,18 @@ class TensorRtLad:
         self.outputs = [(output.name, tuple(self.engine.get_tensor_shape(output.name)))
                         for output in graph.output]
         self.input_shape = tuple(self.engine.get_tensor_shape(self.input_name))
-        print(f"LAD TensorRT {trt.__version__} FP16 batch={self.input_shape[0]} plan={model_id}", flush=True)
+        self.lac = lac
+        name = "LAC" if lac else "LAD"
+        print(f"{name} TensorRT {trt.__version__} FP16 batch={self.input_shape[0]} plan={model_id}", flush=True)
 
     def run(self, image):
+        if self.lac and not self.context.set_input_shape(self.input_name, tuple(image.shape)):
+            raise RuntimeError(f"Invalid LAC input shape {image.shape}")
         self.context.set_tensor_address(self.input_name, image.data_ptr())
         outputs = []
         for name, shape in self.outputs:
+            if self.lac:
+                shape = tuple(self.context.get_tensor_shape(name))
             output = torch.zeros(shape, device=image.device, dtype=torch.float32)
             self.context.set_tensor_address(name, output.data_ptr())
             outputs.append(output)
@@ -101,13 +112,20 @@ def main():
     MFEConfig.apply_recommended = scaled
     backend = os.environ["LAD_BENCH_BACKEND"]
     print(f"LAD benchmark backend={backend} candidate_min_area=60", flush=True)
+    variant = os.environ.get("MULTI_VARIANT", "base")
+    print(f"Replay variant={variant}", flush=True)
+    if variant in ("crop", "tf", "mfe"):
+        from multi_ops import install
+        install(variant)
     if backend == "trt":
         original = cuda_pipeline.cuda_model
 
         def make_model(path, stream=None, default_stream_lock=None, enqueue_only=False):
             # The experiment uses split heads, so only LAD passes serialized ONNX.
             if isinstance(path, bytes):
-                return TensorRtLad(path, stream)
+                return TensorRtModel(path, stream)
+            if variant != "base" and Path(path).name == "lac.onnx":
+                return TensorRtModel(Path(path).read_bytes(), stream, lac=True)
             return original(path, stream, default_stream_lock, enqueue_only)
 
         cuda_pipeline.cuda_model = make_model

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$1
+project=$2
+video=$3
+backend=$4
+mode=$5
+label=$6
+case "$mode" in
+    smoke) limit=32; realtime=false ;;
+    full) limit=0; realtime=false ;;
+    live) limit=0; realtime=true ;;
+    *) exit 2 ;;
+esac
+
+cd "$project"
+set +u
+source scripts/showcase_env.sh
+set -u
+mkdir -p "$root/engines" "$root/logs"
+export LAD_TRT_ENGINE_DIR="$root/engines"
+export LAD_BENCH_BACKEND="$backend"
+export LAD_BENCH_DETECTIONS="$root/logs/$label.json"
+export MGMD_GPU_LIBRARY_DIR="$PWD/lib"
+export ROS_MASTER_URI=http://127.0.0.1:11867 ROS_IP=127.0.0.1
+export PYTHONPATH="$root/packages:$PYTHONPATH"
+export LD_LIBRARY_PATH="$root/packages/tensorrt_libs:$LD_LIBRARY_PATH"
+
+nodes=ros1_ws/src/mav_tracker/mav_tracker_nodes
+install -m 755 "$root/bench_lad_trt.py" "$nodes/scripts/bench_lad_trt.py"
+sed 's/type="cuda_pipeline_node.py"/type="bench_lad_trt.py"/' \
+    "$nodes/launch/track_gpu.launch" > "$nodes/launch/bench_lad_trt.launch"
+log="$root/logs/$label.log"
+roslaunch -p 11867 mav_tracker_nodes bench_lad_trt.launch "video:=$video" \
+    "limit:=$limit" "realtime:=$realtime" rate:=29.97002997002997 \
+    compute_lanes:=1 lad_batch:=true lad_graph:=true resident_split_head:=true \
+    profile_mfe:=false warmup_frames:=12 preview:=false rqt:=false > "$log" 2>&1
+grep -E 'backend=|LAD TensorRT|GPU summary:|GPU stages' "$log"
+test -s "$LAD_BENCH_DETECTIONS"
+if grep -q 'Traceback' "$log"; then exit 1; fi

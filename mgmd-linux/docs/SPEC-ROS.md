@@ -4,7 +4,7 @@
 > 派生自：`paper/prd_mgmd_reproduction.md`（v4.2, 2026-10-28）§11
 > WSL2 运行环境：Windows 宿主机上的 `Ubuntu-20.04`（Ubuntu 20.04.6 LTS）
 > WSL 工程根：`/home/gaodu/毕业设计/mgmd-linux/`
-> 最后更新：2026-12-08
+> 最后更新：2026-12-14
 > WSL2 启动方式见 §2.3，Docker 启动方式见 §2.4。后续章节保留原生 Ubuntu 环境的历史记录。
 
 ---
@@ -23,12 +23,13 @@
 | **V8** | 阶段一算法与指标保持冻结；`docs/SPEC.md` 1.0.2 仅按用户要求同步 WSL 环境说明，结果基线仍为 1.0.1（§10.13） |
 | **V9** | **每次改动（包括仅修改文档）完成 SPEC 要求的检查并提交后，同步推送到远程 `origin`（`git@github.com:valuelesser/MGMD-ROS.git`）的对应分支。推送后核对远程分支提交与本地一致。若推送失败，报告“已提交、未推送”及原因。强制覆盖远程历史需单独授权。** |
 
-`spec_version: 2.4.31` | `prd_version: 4.2` | `stage1_spec: 1.0.2`（仅环境修订，结果基线仍为 1.0.1）
+`spec_version: 2.4.32` | `prd_version: 4.2` | `stage1_spec: 1.0.2`（仅环境修订，结果基线仍为 1.0.1）
 
 ### 0.1 版本记录
 
 | spec_version | 日期 | commit | 变更摘要 |
 |---|---|---|---|
+| 2.4.32 | 2026-12-14 | 本次提交 | 独立 ROS 回放入口实测 Python 3.8 下 LAD TensorRT FP16 |
 | 2.4.31 | 2026-12-08 | 本次提交 | 合入 TF 有界网格、BUF 块统计和区域候选筛选，更新 CUDA 回放构建 |
 | 2.4.30 | 2026-12-07 | 本次提交 | 默认使用轻量 Qt 预览并新增 Windows WSLg 一键入口 |
 | 2.4.29 | 2026-12-07 | 本次提交 | 回退离线合成后验证容器内 Qt 单窗口经 WSLg 显示 |
@@ -378,6 +379,7 @@ PRD §11.7 给了 32 天总工时（含 8 天多目标扩展）。实际执行�
 | **RD-03** | 多目标跟踪的 `max_age` | 论文 3 | `[待定]` | 论文的 3 是为快速丢假正例，多目标长跟踪需要更长；但阶段一证明调大无收益（§10.10） | 待实机验证 |
 | **RD-04** | **`/mav/track_target` 用 action 还是 topic** | PRD §11.2/§11.8 US-017 用 action | **改用 `std_msgs/Int32` topic** | actionlib 面向**可抢占的一次性任务**（官方定义）；视觉跟踪是**无终点的持续流式通路**，30 Hz 连续控制不适合走 feedback | 删除 `TrackTarget.action`；话题表同步更新；US-017 的 "cancel 中止" 改为发 `-1` |
 | **RD-05** | **架构：sidecar vs 单进程 ONNX** | PRD §11.0.2 采用方案 A（sidecar） | **改单进程 3.8 + ONNX Runtime** | 可移植性要求；sidecar 需两套 Python 环境，嵌入式不可行 | 性能持平（LAD）+ LAC 快 2.3×；S3 大简化；**不再是双解释器** |
+| **RD-09** | LAD 推理后端实验 | PRD 未指定 TensorRT | 独立入口在同一 Python 3.8 进程用 TensorRT FP16 执行 LAD，沿用原裁剪、组批及 CUDA 后处理 | 检验 4K 密集候选下的推理耗时 | 以同片吞吐和 P/R/F1 评价，保留为实验配置 |
 | **RD-06** | **检测输出 30 Hz vs 按算法实际能力** | S2-c 写 30 Hz | **`/mav/detections` >= 8 Hz（1080p）/ >= 15 Hz（720p）** | MFE 单帧 88 ms（1080p），30 Hz 需 33 ms，物理不可达；绑死会造成名义 30 Hz 实际丢帧的假指标 | 相机侧仍 30 Hz；新增 S3-b 延迟验收 |
 | **RD-08** | ROS 高速目标关联 | 论文 SORT 仅 IoU≥0.3，每次调用预测一步 | ROS FastSortTracker 默认按视频帧间隔预测，未匹配框可在 2.0 倍平均框对角线内按中心距离补关联；参数可关闭恢复原行为 | 现场高速目标跟丢，处理链路会跳帧；先扩大有界关联范围实测 | 可能误关联；需以 ID switch、P/R/F1 实测，不声称改进已成立；阶段一 `mgmd/` 保持冻结 |
 
@@ -393,6 +395,8 @@ PRD §11.7 给了 32 天总工时（含 8 天多目标扩展）。实际执行�
 ---
 
 ## 8. 修正记录（每轮必填）
+
+- 2026-12-14（2.4.32）增加独立 LAD TensorRT FP16 实验入口，对比同一 ROS GPU 回放链的 ONNX Runtime CUDA 和 TensorRT。覆盖 Python 3.8 导入、引擎构建及加载、4K 全片吞吐和 P/R/F1。实验范围与结果见 [§8.1](#81-lad-tensorrt-fp16-全片实验)。
 
 - 2026-12-08（2.4.31）将 `3490b09`、`e6534f6`、`fe959ce` 合入主分支。TF 两轮代价计算采用有界网格，BUF 按 2×2 块计算连通域面积与边界，GPU 常驻路径在同一 CUDA 核中筛选并收集候选，保留候选计数及首像素排序。默认回放构建同时生成 TF、BUF 与常驻算子库，两种 ROS launch 均从所选库目录加载。逐项实验见 [TF 对照](../outputs/tf_cost_grid_20261201/_summary.json)、[BUF 对照](../outputs/buf_regions_20261202/_summary.json)及[候选收集对照](../outputs/region_collect_20261203/_summary.json)。
   基线为 `02adc34`。在 RTX 3050 Laptop GPU 上独立构建两版（TF 均用 `--fmad=false`、`sm_86`），核对运行进程加载的五个 CUDA 库。采用正式 ROS GPU 回放节点、单流、关闭预览、预热 12 窗。4K 沿用面积下限 60、跟踪及候选容量 12,288/3,072、LAD 批处理和单候选 Graph 的评测配置。
@@ -452,6 +456,7 @@ PRD §11.7 给了 32 天总工时（含 8 天多目标扩展）。实际执行�
 
 | 日期 | 版本 | 改动 | 原因 | 影响验收项 |
 |---|---|---|---|---|
+| 2026-12-14 | 2.4.32 | 新增独立 LAD TensorRT FP16 回放与评分脚本，登记 Python 3.8 和 4K 全片结果 | 测量 LAD 后端替换的实际收益 | 回放零跳窗、LAD 平均与 P95、全片 P/R/F1 |
 | 2026-11-10 | 2.0.3 | §2.4 记录 Docker 容器的 Catkin 软链接、项目用户依赖、CUDA 配置、启动入口和回放结果 | 验证已迁移的 `mgmd-ros` 容器 | Docker 视频回放、检测话题、可视化话题和录制 |
 | 2026-11-05 | 2.0.2 | 当前环境从原生 Ubuntu 更新为 WSL2 Ubuntu 20.04；补齐 Python 3.8/ORT CUDA/CPU torch、路径、Qt/CPU 编码、重跑命令与收尾限制；一并保留 `.dsh-run/29_rerun_verify.sh` 与两份部署/运行记录，在根 AGENTS.md 固化维护与提交约定 | 用户要求只更新 SPEC 环境部分、PRD 不改，并要求及时按 SPEC 维护与提交 | 环境与运行说明；脚本增加 Qt 退出等待与兜底清理；记录本机回放证据，不新增精度或实机验收结论 |
 | 2026-10-29 | 0.1.0 | 建立本文件；登记阶段二基线、分支策略、实施阶段划分 | 用户要求 ROS 阶段独立 SPEC 并持续维护 | — |
@@ -492,6 +497,35 @@ PRD §11.7 给了 32 天总工时（含 8 天多目标扩展）。实际执行�
 | 2026-11-08 | 2.4.1 | §33 增加同预热协议高输入速率对照、复用同配置离线参考和单视频评测归档选项 | 低速段已完成；需区分输入负载与预热/启动流程的影响 | 评测基础设施；高负载运行明确记录缺失帧，不宣称无丢帧 |
 | 2026-11-09 | 2.4.2 | §33.1 收录 phantom70 2 Hz 无丢帧、同协议 30 Hz、同配置离线与历史离线的比较表及逐帧审计，更新 README、结果表和归档 | 用户要求验证漏处理与 ROS 算法差异，并将比较表放入 SPEC | 1347/1347 中心帧覆盖；逐帧评测计数与同配置离线一致，保留微小数值差异 |
 | 2026-11-09 | 2.4.3 | §34 整理可交付版本、归档校验与外部依赖；校正 §9/§23 过时状态，新增交付入口文档 | 用户要求整理可交付版本 | 明确视频复现与 ROS 演示交付边界；生产算法与参数不变 |
+
+---
+
+### 8.1 LAD TensorRT FP16 全片实验
+
+基于 `ee31df8`，在 `mgmd-ros` 容器中使用 RTX 3050 Laptop GPU、Python 3.8.10 和 CUDA 12。原版使用 ONNX Runtime GPU 1.19.2。实验版装入官方 `tensorrt-cu12-bindings` 和 `tensorrt-cu12-libs` 的 10.7.0 Linux wheel，Python binding 选 `cp38`。包索引 TLS 连接失败后，分别从 PyPI 文件端点和 NVIDIA 软件源直接取 wheel，在实验目录离线安装。两组 LAC 均用 ONNX Runtime，LAD 使用相同的拆头 ONNX、批大小 1–4、单候选 CUDA Graph、裁剪和后处理。TensorRT 在目标 GPU 上构建固定批大小的 FP16 plan，构建优化级别为 1，工作空间上限为 512 MiB。plan 按构建级别及 ONNX SHA-256 存到独立实验目录。
+
+单路回放 `phantom08`，3840×2160，候选最小面积 60，轨迹及候选容量 12,288/3,072。关闭预览、MFE 细分计时和实时节拍，预热 12 窗。两组各跑一次全片，依次测试 ONNX Runtime、TensorRT，按 IoU ≥ 0.5 最大数量一对一匹配源帧 2–1500。两端因三帧窗口缺少上下文而排除。以下平均值和 P95 不含引擎构建。
+
+| LAD 后端 | 处理窗 | 跳窗 | 墙钟秒 | FPS | LAD 均值 / P95（ms） | P / R / F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| ONNX Runtime CUDA | 1499 | 0 | 89.35 | 16.78 | 16.05 / 33.45 | 61.41% / 53.13% / 56.97% |
+| TensorRT FP16 | 1499 | 0 | 77.60 | 19.32 | 6.79 / 14.19 | 61.44% / 52.64% / 56.70% |
+
+本次全链路吞吐提升 15.14%，LAD 平均耗时下降 57.69%。TensorRT 较基线少 7 个 TP、少 5 个 FP，召回下降 0.49 个百分点。每侧一轮是探索性测量。验收范围为单片不限速吞吐和标注对照。各阶段和 CUDA 库哈希见 [全片机器可读摘要](../outputs/tables/lad_tensorrt_fp16_20261214.json)。
+
+在已有 Noetic GPU 容器中创建实验目录（`bench`），在 `bench/project` 准备 `ee31df8` 的 `mgmd-linux` 源码副本及 §8 记录的 CUDA 回放库。将 [实验脚本目录](../scripts/experiments/lad_tensorrt/) 中的三个文件复制到 `bench`，Linux shell 文件使用 LF 换行。命令中的 `bench`、`project` 和 `video` 均使用绝对路径。
+
+```bash
+python3 -m pip install --no-index --no-deps --target "$bench/packages" \
+  /path/to/tensorrt_cu12_bindings-10.7.0-cp38-none-manylinux_2_17_x86_64.whl \
+  /path/to/tensorrt_cu12_libs-10.7.0-py2.py3-none-manylinux_2_17_x86_64.whl
+bash "$bench/run_lad_trt.sh" "$bench" "$project" "$video" ort full ort-full
+bash "$bench/run_lad_trt.sh" "$bench" "$project" "$video" trt smoke trt-smoke
+bash "$bench/run_lad_trt.sh" "$bench" "$project" "$video" trt full trt-full
+python3 "$bench/score_lad_trt.py" "$bench" /data/annotations/phantom08
+```
+
+评分脚本从 `bench/project` 加载现有标注与 IoU 实现。日志、逐帧检测、wheel 和引擎留在容器实验目录。
 
 ---
 

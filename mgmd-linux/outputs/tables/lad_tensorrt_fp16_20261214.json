@@ -1,0 +1,103 @@
+{
+  "base_commit": "ee31df8",
+  "clip": "phantom08",
+  "mode": "full",
+  "resolution": [
+    3840,
+    2160
+  ],
+  "source_rate": "30000/1001",
+  "gpu": "RTX 3050 Laptop GPU",
+  "python": "3.8.10",
+  "onnxruntime": "1.19.2",
+  "tensorrt": "10.7.0",
+  "tensorrt_builder_optimization_level": 1,
+  "candidate_min_area": 60,
+  "lanes": 1,
+  "lad_batches": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "lad_single_cuda_graph": true,
+  "warmup": 12,
+  "preview": false,
+  "iou": 0.5,
+  "target_count": 1423,
+  "library_sha256": {
+    "mgmd-all-in-gpu.so": "0ff9cc87e905eafd7c205e20be085c3089e066365b598b874f4ae65062381f4f",
+    "mgmd-buf-ccl.so": "0b046ff15f74deaf64ec58a37696a1d3b84669628d92c451efd63c1ae5972149",
+    "mgmd-mfe-gray.so": "0246a699376e616f7b275aa921326db227b19bde5ca89c14ae3559ee0178de56",
+    "mgmd-mfe-motion.so": "6d0a8d6ac1c65ab720726c648d5786a012ce54d915a8aae94e77e29c71747323",
+    "mgmd-tf-g3.so": "a1c8dbae2c252d564cec37e50311ea95f865550935123d73fe58230d633dc77e"
+  },
+  "results": {
+    "ort": {
+      "read": 1501,
+      "processed": 1499,
+      "skipped": 0,
+      "detection_frames": 1026,
+      "seconds": 89.351,
+      "fps": 16.77653299907108,
+      "stage_ms_mean_p95": {
+        "MFE": [
+          17.17,
+          21.88
+        ],
+        "TF": [
+          12.26,
+          20.24
+        ],
+        "LAC": [
+          9.31,
+          26.34
+        ],
+        "LAD": [
+          16.05,
+          33.45
+        ]
+      },
+      "source_latency_ms_p50_p95": null,
+      "tp": 756,
+      "fp": 475,
+      "fn": 667,
+      "precision": 0.6141348497156783,
+      "recall": 0.5312719606465214,
+      "f1": 0.5697061039939714
+    },
+    "trt": {
+      "read": 1501,
+      "processed": 1499,
+      "skipped": 0,
+      "detection_frames": 1032,
+      "seconds": 77.603,
+      "fps": 19.316263546512378,
+      "stage_ms_mean_p95": {
+        "MFE": [
+          18.15,
+          22.28
+        ],
+        "TF": [
+          13.57,
+          21.93
+        ],
+        "LAC": [
+          8.84,
+          24.25
+        ],
+        "LAD": [
+          6.79,
+          14.19
+        ]
+      },
+      "source_latency_ms_p50_p95": null,
+      "tp": 749,
+      "fp": 470,
+      "fn": 674,
+      "precision": 0.6144380639868745,
+      "recall": 0.5263527758257203,
+      "f1": 0.566994700984103
+    }
+  }
+}

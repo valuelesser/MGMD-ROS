@@ -4,6 +4,7 @@
 from collections import defaultdict, deque
 from contextlib import ExitStack
 import json
+import os
 from statistics import mean
 import time
 
@@ -182,10 +183,16 @@ def main():
             raise RuntimeError("Video has no decodable frames")
         counts["read"] = 1
         height, width = first.image.shape[:2]
+        worker = None
+        threaded = debug is not None and os.getenv("MGMD_ASYNC_PREVIEW") == "1"
+        if threaded and not preview_library:
+            raise ValueError("Async preview requires the CUDA compositor")
         gpu_preview = None
         if debug is not None and preview_library:
             from mgmd_onnx.cuda_preview import CudaPreview
-            gpu_preview = CudaPreview(preview_library, first.image, resident)
+            stream = torch.cuda.Stream() if threaded else torch.cuda.current_stream()
+            with torch.cuda.stream(stream):
+                gpu_preview = CudaPreview(preview_library, first.image, resident)
             rospy.loginfo("GPU preview compositor: %dx%d with CUDA boxes and HUD", width, height)
         if enable_lad and min(height, width) < 320:
             raise ValueError("GPU LAD requires both dimensions to be at least 320")
@@ -247,6 +254,10 @@ def main():
             rospy.loginfo("GPU warmup: %d windows in %.3fs", warmed,
                           time.perf_counter() - warm_started)
         started = time.perf_counter()
+        if threaded:
+            from mgmd_onnx.async_preview import AsyncPreview
+            worker = AsyncPreview(gpu_preview, debug, started, source_rate if realtime else None)
+            stack.callback(worker.close)
         startup_processed = 0
         first_publish_ms = None
         dispatch_idle = parity is not None and get("~dispatch_idle", compute_lanes == 2)
@@ -263,6 +274,9 @@ def main():
         for (previous, center, following), job, mfe_timing in windows:
             begin = time.perf_counter()
             if job is SKIPPED_WINDOW:
+                if worker:
+                    worker.submit(center, Header(seq=center.seq, stamp=rospy.Time.now(), frame_id="camera"))
+                    continue
                 # NVDEC may still be writing the frame on its own stream.
                 if center.ready is not None:
                     torch.cuda.current_stream().wait_event(center.ready)
@@ -348,7 +362,11 @@ def main():
             if wall_bins is not None:
                 preview_started = detection_published
                 wall_bins["detection_publish"] += preview_started - publish_started
-            if debug is not None:
+            if worker:
+                lines = hud_lines(playback, processed + 1, counts["skipped"], recent, now)
+                worker.submit(center, header, boxes, lines, detection_published)
+                preview_published = detection_published  # startup uses detection time in async mode
+            elif debug is not None:
                 text = hud_lines(playback, processed + 1, counts["skipped"], recent, now)
                 if gpu_preview is None:
                     preview = preview_image(center.image, boxes)
@@ -395,7 +413,7 @@ def main():
                     latencies[name].append(1000 * (after - before))
             if realtime:
                 latencies["source_to_detection"].append(1000 * (detection_published - source_due))
-            if debug is not None:
+            if debug is not None and not worker:
                 latencies["input_to_preview"].append(1000 * (preview_published - center.input_started))
                 latencies["publish_detection_to_preview"].append(1000 * (preview_published - detection_published))
                 if realtime:
@@ -403,6 +421,11 @@ def main():
             if processed % 50 == 0:
                 rospy.loginfo("GPU progress: %d frames, %.2f fps", processed,
                               processed / (time.perf_counter() - started))
+        if worker:
+            worker.close()
+            raw_previews = worker.raw
+            output_intervals["preview"] = worker.intervals
+            latencies.update(worker.times)
         wall = time.perf_counter() - started
         if parity:
             rospy.loginfo("GPU track confirmation: frames=%d tf_track_rows=%d reused_rows=%d windows_with_reuse=%d",
@@ -431,9 +454,12 @@ def main():
                       1000 * elapsed / max(processed, 1))
         if debug is not None:
             rospy.loginfo("GPU preview summary: published=%d raw_skipped=%d",
-                          processed + raw_previews, raw_previews)
+                          worker.published if worker else processed + raw_previews, raw_previews)
+            if worker:
+                rospy.loginfo("GPU async preview: dropped=%d dropped_raw=%d",
+                              worker.dropped, worker.dropped_raw)
         if realtime and processed:
-            playback_latency = latencies["source_to_preview" if debug is not None else "source_to_detection"]
+            playback_latency = latencies["source_to_preview" if latencies.get("source_to_preview") else "source_to_detection"]
             rospy.loginfo("GPU source-to-publish latency (ms p50/p95): %.2f/%.2f",
                           *np.percentile(playback_latency, (50, 95)))
         for label, groups in (("frame latency", latencies), ("output interval", output_intervals)):
@@ -441,6 +467,8 @@ def main():
                 continue
             summary = {}
             for name, samples in groups.items():
+                if not samples:
+                    continue
                 p50, p90, p95 = np.percentile(samples, (50, 90, 95))
                 summary[name] = {"n": len(samples), "mean": round(mean(samples), 3),
                                  "p50": round(float(p50), 3), "p90": round(float(p90), 3),

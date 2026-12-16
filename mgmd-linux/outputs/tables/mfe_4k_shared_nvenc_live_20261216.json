@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-16",
+  "base_commit": "c9fa3e5",
+  "branch": "exp/mfe-4k-cuda",
+  "configuration": {
+    "spec_default_scope": "4K GPU real-time file replay preview",
+    "repository_integration": "local WSLg prototype; legacy ROS image launch remains in the repository",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "mfe": "score",
+    "detector_lanes": 1,
+    "lac_lad": "TensorRT 10.7 FP16",
+    "min_candidate_area": 60,
+    "warmup_windows": 12,
+    "preview_transport": "local framed H.264 FIFO"
+  },
+  "encoded_file_runs": {
+    "base_commit": "c9fa3e5",
+    "source_fps": 29.97002997002997,
+    "resolution": [
+      3840,
+      2160
+    ],
+    "video": "H.264 via NVENC P1 ULL",
+    "handoff": "one D2D copy into CUDA VMM; POSIX FD shared across processes",
+    "preview_sink": "encoded Annex B file",
+    "clips": {
+      "08": {
+        "source_frames": 1501,
+        "detection_windows": 1368,
+        "skipped_detection": 131,
+        "detection_fps": 27.317600415771494,
+        "source_to_detection_publish_ms": {
+          "mean": 76.908,
+          "n": 1368,
+          "p50": 78.598,
+          "p90": 98.881,
+          "p95": 102.667
+        },
+        "encoded_frames": 1499,
+        "replaced_waiting_preview_frames": 0,
+        "encoded_fps": 29.972118572752635,
+        "end_of_encoding_after_detection_s": 0.012339055999973425,
+        "source_to_encoded_ms": {
+          "n": 1499,
+          "p50": 98.1204729998808,
+          "p95": 119.24613956650774
+        },
+        "handoff_to_encoded_ms": {
+          "n": 1499,
+          "p50": 15.244046000134404,
+          "p95": 39.72310760011622
+        },
+        "frames_with_drawn_boxes": 912,
+        "encoded_bytes": 118807729
+      },
+      "30": {
+        "source_frames": 1498,
+        "detection_windows": 1494,
+        "skipped_detection": 2,
+        "detection_fps": 29.897819854656316,
+        "source_to_detection_publish_ms": {
+          "mean": 55.561,
+          "n": 1494,
+          "p50": 54.681,
+          "p90": 61.506,
+          "p95": 64.69
+        },
+        "encoded_frames": 1496,
+        "replaced_waiting_preview_frames": 0,
+        "encoded_fps": 29.975346273192685,
+        "end_of_encoding_after_detection_s": 0.009907386999884693,
+        "source_to_encoded_ms": {
+          "n": 1496,
+          "p50": 67.32478399999309,
+          "p95": 81.08731149997084
+        },
+        "handoff_to_encoded_ms": {
+          "n": 1496,
+          "p50": 12.292528499983746,
+          "p95": 16.763552499924117
+        },
+        "frames_with_drawn_boxes": 1047,
+        "encoded_bytes": 120287454
+      }
+    }
+  },
+  "live_qt_run": {
+    "source": "phantom08",
+    "source_frames": 1501,
+    "source_fps": 29.97002997002997,
+    "encoded_size": [
+      3840,
+      2160
+    ],
+    "displayed_size": [
+      1280,
+      720
+    ],
+    "detector_fps": 26.37463562672204,
+    "detector_windows": 1321,
+    "detector_skipped": 178,
+    "frames_encoded": 1494,
+    "frames_decoded": 1494,
+    "frames_painted": 1494,
+    "preview_waiting_replaced": 5,
+    "encode_fps": 29.86504139220408,
+    "paint_fps": 29.87578449788967,
+    "source_to_encoded_ms": {
+      "p50": 105.31057499997587,
+      "p95": 122.202543616595
+    },
+    "source_to_paint_ms": {
+      "p50": 129.5748785,
+      "p95": 147.96321265
+    },
+    "receive_to_paint_ms": {
+      "p50": 23.590106,
+      "p95": 32.085173
+    },
+    "paint_after_detection_s": 0.030474122999748943
+  }
+}

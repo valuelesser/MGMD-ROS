@@ -4,7 +4,7 @@
 > 派生自：`paper/prd_mgmd_reproduction.md`（v4.2, 2026-10-28）§11
 > WSL2 运行环境：Windows 宿主机上的 `Ubuntu-20.04`（Ubuntu 20.04.6 LTS）
 > WSL 工程根：`/home/gaodu/毕业设计/mgmd-linux/`
-> 最后更新：2026-12-15
+> 最后更新：2026-12-16
 > WSL2 启动方式见 §2.3，Docker 启动方式见 §2.4。后续章节保留原生 Ubuntu 环境的历史记录。
 
 ---
@@ -598,6 +598,10 @@ python3 score_multi.py "$project" /data/annotations --full --variants base tf > 
 ### 8.5 独立线程预览
 
 在已开启预览和 CUDA 合成器时，MGMD_ASYNC_PREVIEW=1 将合成、下载、打包和发布移交独立线程，未设置或为 0 时沿用同步路径。沿用 §8.4 实播参数，保留完整 4K 传输。见 [MFE 实验 §9](SPEC-MFE-4K-CUDA.md#9-独立线程异步预览) 和 [实播摘要](../outputs/tables/mfe_4k_thread_20261215.json)。
+
+### 8.6 原生 Linux 独立解码预览实测
+
+基于 `3930311`，在原生 Linux 上让检测和显示分别读取同一视频。检测侧额外发送带源帧号的坐标，独立显示进程按帧合成并发布给 rqt。phantom08 的未压缩 4K 全片两次均发布 1,501 张图，带 HUD 一轮检测为 27.94 FPS，预览发布为 24.67 FPS。见 [MFE 实验 §10](SPEC-MFE-4K-CUDA.md#10-原生-linux-独立解码预览) 和 [实测摘要](../outputs/tables/mfe_4k_linux_preview_20261216.json)。
 
 ---
 

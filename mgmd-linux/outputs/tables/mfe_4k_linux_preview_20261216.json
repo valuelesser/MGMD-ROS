@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-16",
+  "detector_commit": "393031153e491e321563eb032637ba681829a05a",
+  "source": "phantom08_4k_30hz.mp4",
+  "source_size": [
+    3840,
+    2160
+  ],
+  "source_fps": "30000/1001",
+  "mfe_case": "score",
+  "candidate_min_area": 60,
+  "detection_lanes": 1,
+  "warmup_windows": 12,
+  "backend": "LAC and LAD TensorRT 10.7.0 FP16",
+  "preview_buffer_ms": 350,
+  "runs": {
+    "no_preview": {
+      "read_frames": 602,
+      "processed_windows": 599,
+      "skipped_windows": 1,
+      "detection_frames": 297,
+      "detection_wall_s": 20.094,
+      "detection_fps": 29.81
+    },
+    "rqt_sync_4k": {
+      "read_frames": 602,
+      "processed_windows": 410,
+      "skipped_windows": 190,
+      "detection_frames": 210,
+      "detection_wall_s": 20.104,
+      "detection_fps": 20.394,
+      "preview_bgr_size": [
+        3840,
+        2160
+      ],
+      "preview_published": 600,
+      "preview_raw_skipped": 190
+    },
+    "rqt_independent_720p": {
+      "read_frames": 602,
+      "processed_windows": 576,
+      "skipped_windows": 24,
+      "detection_frames": 281,
+      "detection_wall_s": 20.088,
+      "detection_fps": 28.674,
+      "preview_bgr_size": [
+        1280,
+        720
+      ],
+      "preview_published": 602,
+      "preview_wall_s": 20.054,
+      "independent_preview_publish_fps": 30.019,
+      "coordinates_received": 576,
+      "preview_matched": 576,
+      "preview_with_boxes": 281,
+      "late_coordinates": 0,
+      "hud": false
+    },
+    "rqt_independent_4k": {
+      "read_frames": 602,
+      "processed_windows": 581,
+      "skipped_windows": 19,
+      "detection_frames": 289,
+      "detection_wall_s": 20.09,
+      "detection_fps": 28.92,
+      "preview_bgr_size": [
+        3840,
+        2160
+      ],
+      "preview_published": 557,
+      "preview_wall_s": 21.069,
+      "independent_preview_publish_fps": 26.437,
+      "coordinates_received": 581,
+      "preview_matched": 541,
+      "preview_with_boxes": 249,
+      "late_coordinates": 0,
+      "hud": false
+    },
+    "rqt_independent_4k_full": {
+      "read_frames": 1501,
+      "processed_windows": 1371,
+      "skipped_windows": 128,
+      "detection_frames": 950,
+      "detection_wall_s": 50.079,
+      "detection_fps": 27.377,
+      "preview_bgr_size": [
+        3840,
+        2160
+      ],
+      "preview_published": 1501,
+      "preview_wall_s": 61.113,
+      "independent_preview_publish_fps": 24.561,
+      "coordinates_received": 1371,
+      "preview_matched": 1371,
+      "preview_with_boxes": 950,
+      "late_coordinates": 0,
+      "hud": false
+    },
+    "rqt_independent_4k_hud_full": {
+      "read_frames": 1501,
+      "processed_windows": 1400,
+      "skipped_windows": 99,
+      "detection_frames": 964,
+      "detection_wall_s": 50.109,
+      "detection_fps": 27.939,
+      "preview_bgr_size": [
+        3840,
+        2160
+      ],
+      "preview_published": 1501,
+      "preview_wall_s": 60.85,
+      "independent_preview_publish_fps": 24.667,
+      "coordinates_received": 1400,
+      "preview_matched": 1400,
+      "preview_with_boxes": 964,
+      "late_coordinates": 0,
+      "hud": true
+    }
+  }
+}

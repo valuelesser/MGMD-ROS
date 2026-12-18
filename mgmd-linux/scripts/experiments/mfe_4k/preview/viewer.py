@@ -1,0 +1,137 @@
+import ctypes as C
+import json
+from pathlib import Path
+import signal
+import struct
+import sys
+from threading import Lock, Thread
+from time import perf_counter_ns
+
+from PyQt5.QtCore import QRect, Qt, QTimer
+from PyQt5.QtGui import QImage, QPainter
+from PyQt5.QtWidgets import QApplication, QWidget
+
+width, height = 1280, 720
+header = struct.Struct("<QQQ")
+native = C.CDLL(str(Path(__file__).resolve().with_name("viewer.so")))
+native.viewer_open.restype = C.c_void_p
+native.viewer_send.argtypes = [C.c_void_p, C.c_char_p, C.c_int, C.c_int64]
+native.viewer_receive.argtypes = [C.c_void_p, C.c_void_p, C.c_int, C.c_int,
+                                 C.POINTER(C.c_int64)]
+native.viewer_close.argtypes = [C.c_void_p]
+native.viewer_close.restype = None
+
+
+class Viewer(QWidget):
+    def __init__(self, fifo, output, close_at_end):
+        super().__init__()
+        self.output = output
+        self.close_at_end = close_at_end
+        self.setWindowTitle("MGMD Live Async Preview | NVENC 4K")
+        self.resize(width, height)
+        self.guard = Lock()
+        self.mailbox = self.current = None
+        self.dirty = False
+        self.finished = False
+        self.error = None
+        self.received = self.decoded = 0
+        self.paint_times = []
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.take_frame)
+        self.timer.start(4)
+        Thread(target=self.read, args=(fifo,), daemon=True).start()
+
+    def read(self, fifo):
+        decoder = native.viewer_open()
+        if not decoder:
+            self.error = "H.264 decoder failed to initialize"
+            self.finished = True
+            return
+        stamps = {}
+        last_seq = -1
+        pixels = C.create_string_buffer(width * height * 3)
+
+        def drain():
+            while True:
+                seq = C.c_int64()
+                status = native.viewer_receive(decoder, pixels, width, height, C.byref(seq))
+                if status < 0:
+                    raise RuntimeError(f"H.264 decode failed: {status}")
+                if status == 0:
+                    return
+                due, received = stamps.pop(seq.value)
+                with self.guard:
+                    self.decoded += 1
+                    self.mailbox = (seq.value, due, received, perf_counter_ns(), pixels.raw)
+
+        try:
+            with open(fifo, "rb", buffering=1024 * 1024) as source:
+                while True:
+                    prefix = source.read(header.size)
+                    if not prefix:
+                        break
+                    seq, due, size = header.unpack(prefix)
+                    assert seq > last_seq and 0 < size < 16 * 1024 * 1024
+                    last_seq = seq
+                    packet = source.read(size)
+                    assert len(packet) == size
+                    received = perf_counter_ns()
+                    self.received += 1
+                    stamps[seq] = (due, received)
+                    status = native.viewer_send(decoder, packet, size, seq)
+                    if status < 0:
+                        raise RuntimeError(f"Packet rejected: {status}")
+                    drain()
+                if native.viewer_send(decoder, None, 0, 0) < 0:
+                    raise RuntimeError("Decoder flush failed")
+                drain()
+                assert not stamps, stamps
+        except BaseException as exc:
+            self.error = str(exc)
+        finally:
+            native.viewer_close(decoder)
+            self.finished = True
+
+    def take_frame(self):
+        with self.guard:
+            message, self.mailbox = self.mailbox, None
+            finished = self.finished
+        if message:
+            self.current = message
+            self.dirty = True
+            self.update()
+        if finished and not message and not self.dirty:
+            self.timer.stop()
+            self.save()
+            if self.close_at_end or self.error:
+                QApplication.instance().quit()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), Qt.black)
+        if self.current:
+            seq, due, received, decoded, pixels = self.current
+            image = QImage(pixels, width, height, width * 3, QImage.Format_RGB888)
+            size = image.size().scaled(self.size(), Qt.KeepAspectRatio)
+            rect = QRect((self.width() - size.width()) // 2, (self.height() - size.height()) // 2,
+                         size.width(), size.height())
+            painter.drawImage(rect, image)
+        painter.end()
+        if self.dirty:
+            self.paint_times.append([seq, due, received, decoded, perf_counter_ns()])
+            self.dirty = False
+
+    def save(self):
+        Path(self.output).write_text(json.dumps(
+            dict(received=self.received, decoded=self.decoded, error=self.error,
+                 paint=self.paint_times, drained=self.finished)))
+
+
+app = QApplication(sys.argv)
+viewer = Viewer(sys.argv[1], sys.argv[2], len(sys.argv) > 3)
+signal.signal(signal.SIGINT, lambda *_: app.quit())
+signal.signal(signal.SIGTERM, lambda *_: app.quit())
+viewer.show()
+app.exec_()
+viewer.save()
+sys.exit(bool(viewer.error))

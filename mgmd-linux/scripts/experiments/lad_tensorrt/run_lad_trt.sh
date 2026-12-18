@@ -23,8 +23,8 @@ mkdir -p "$root/engines" "$root/logs"
 export LAD_TRT_ENGINE_DIR="$root/engines"
 export LAD_BENCH_BACKEND="$backend"
 export LAD_BENCH_DETECTIONS="$root/logs/$label.json"
-export MGMD_GPU_LIBRARY_DIR="$PWD/lib"
-export ROS_MASTER_URI=http://127.0.0.1:11867 ROS_IP=127.0.0.1
+export MGMD_GPU_LIBRARY_DIR="${MGMD_GPU_LIBRARY_DIR:-$PWD/lib}"
+export ROS_MASTER_URI=http://127.0.0.1:${MGMD_REPLAY_PORT:-11867} ROS_IP=127.0.0.1
 export PYTHONPATH="$root:$root/packages:$PYTHONPATH"
 export LD_LIBRARY_PATH="$root/packages/tensorrt_libs:$LD_LIBRARY_PATH"
 
@@ -37,11 +37,13 @@ tf_library="$project/lib/mgmd-tf-g3.so"
 if [[ ${MULTI_VARIANT:-base} == tf || ${MULTI_VARIANT:-base} == mfe ]]; then
     tf_library="$root/sparse.so"
 fi
-roslaunch -p 11867 mav_tracker_nodes bench_lad_trt.launch "video:=$video" \
+roslaunch -p "${MGMD_REPLAY_PORT:-11867}" mav_tracker_nodes bench_lad_trt.launch "video:=$video" \
     "tf_library:=$tf_library" \
-    "limit:=$limit" "realtime:=$realtime" rate:=29.97002997002997 \
+    "limit:=$limit" "realtime:=$realtime" "rate:=${MGMD_REPLAY_RATE:-29.97002997002997}" \
     compute_lanes:=1 lad_batch:=true lad_graph:=true resident_split_head:=true \
     profile_mfe:=false warmup_frames:=12 preview:=false rqt:=false > "$log" 2>&1
 grep -E 'backend=|LAD TensorRT|GPU summary:|GPU stages' "$log"
+grep -q 'GPU summary:' "$log"
+grep -q 'process has finished cleanly' "$log"
 test -s "$LAD_BENCH_DETECTIONS"
 if grep -q 'Traceback' "$log"; then exit 1; fi

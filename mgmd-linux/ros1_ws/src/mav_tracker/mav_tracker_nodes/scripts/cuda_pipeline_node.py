@@ -5,6 +5,7 @@ from collections import defaultdict, deque
 from contextlib import ExitStack
 import json
 import os
+from pathlib import Path
 from statistics import mean
 import time
 
@@ -253,6 +254,15 @@ def main():
             torch.cuda.synchronize()
             rospy.loginfo("GPU warmup: %d windows in %.3fs", warmed,
                           time.perf_counter() - warm_started)
+        shared = None
+        if fifo := os.getenv("MGMD_NVENC_PREVIEW_FIFO"):
+            from shared_preview import Producer
+
+            if (width, height) != (3840, 2160) or not realtime or debug is not None:
+                raise ValueError("Shared NVENC preview requires real-time 4K input with ROS image preview disabled")
+            shared = Producer(width, height, fifo, preview_library, source_rate)
+            stack.callback(shared.close)
+
         started = time.perf_counter()
         if threaded:
             from mgmd_onnx.async_preview import AsyncPreview
@@ -265,7 +275,7 @@ def main():
         source_bins = (defaultdict(float) if wall_bins is not None else None) if dispatch_idle else wall_bins
         windows = ready_windows(decoder, first, limit, started, source_rate, realtime,
                                 profile_mfe, counts, source_bins, prefetched,
-                                preview_skipped=debug is not None)
+                                preview_skipped=debug is not None or shared is not None)
         if dispatch_idle:
             windows = parity.available_windows(windows, dispatch_stats)
             stack.callback(windows.close)
@@ -274,6 +284,10 @@ def main():
         for (previous, center, following), job, mfe_timing in windows:
             begin = time.perf_counter()
             if job is SKIPPED_WINDOW:
+                if shared:
+                    shared.submit(center, [], [f"{playback} Frame {center.seq + 1} No detection"],
+                                  started + center.seq / source_rate)
+                    continue
                 if worker:
                     worker.submit(center, Header(seq=center.seq, stamp=rospy.Time.now(), frame_id="camera"))
                     continue
@@ -348,6 +362,9 @@ def main():
                 header, width, height, [row[:4] for row in data], [row[4] for row in data],
                 sources, candidates, *stage_ms, track_ids=track_ids))
             detection_published = time.perf_counter()
+            if shared:
+                shared.submit(center, data, [f"{playback} Frame {center.seq + 1} Targets {len(data)}"],
+                              started + center.seq / source_rate)
             if terminal_detections and data:
                 rows = [
                     {"id": track_id, "bbox_xyxy": [round(value, 2) for value in row[:4]],
@@ -426,7 +443,12 @@ def main():
             raw_previews = worker.raw
             output_intervals["preview"] = worker.intervals
             latencies.update(worker.times)
-        wall = time.perf_counter() - started
+        detector_end = time.perf_counter()
+        wall = detector_end - started
+        if shared:
+            shared.close()
+            Path(os.environ["MGMD_NVENC_PREVIEW_TIMINGS"]).write_text(json.dumps(
+                dict(start=started, detector_end=detector_end, dropped=shared.dropped, frames=shared.rows)))
         if parity:
             rospy.loginfo("GPU track confirmation: frames=%d tf_track_rows=%d reused_rows=%d windows_with_reuse=%d",
                           confirm_frames, tracked_total, reused_total, reused_windows)

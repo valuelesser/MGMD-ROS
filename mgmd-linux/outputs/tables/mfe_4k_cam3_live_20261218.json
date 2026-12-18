@@ -1,0 +1,118 @@
+{
+  "source": "dataset4-cam3",
+  "resolution": [
+    3840,
+    2160
+  ],
+  "scheduled_fps": 21.237425992112644,
+  "visible_centers": 7273,
+  "skipped_visible_centers": 0,
+  "center_radius_px": {
+    "10": {
+      "full_timeline": {
+        "tp": 4129,
+        "fp": 481,
+        "fn": 3144,
+        "precision": 0.8956616052060737,
+        "recall": 0.5677162106421009,
+        "f1": 0.6949423546242531
+      },
+      "processed_only": {
+        "tp": 4129,
+        "fp": 481,
+        "fn": 3144,
+        "precision": 0.8956616052060737,
+        "recall": 0.5677162106421009,
+        "f1": 0.6949423546242531
+      }
+    },
+    "20": {
+      "full_timeline": {
+        "tp": 4268,
+        "fp": 342,
+        "fn": 3005,
+        "precision": 0.9258134490238612,
+        "recall": 0.5868279939502269,
+        "f1": 0.7183371202558276
+      },
+      "processed_only": {
+        "tp": 4268,
+        "fp": 342,
+        "fn": 3005,
+        "precision": 0.9258134490238612,
+        "recall": 0.5868279939502269,
+        "f1": 0.7183371202558276
+      }
+    },
+    "50": {
+      "full_timeline": {
+        "tp": 4329,
+        "fp": 281,
+        "fn": 2944,
+        "precision": 0.9390455531453362,
+        "recall": 0.5952151794307713,
+        "f1": 0.7286038879070942
+      },
+      "processed_only": {
+        "tp": 4329,
+        "fp": 281,
+        "fn": 2944,
+        "precision": 0.9390455531453362,
+        "recall": 0.5952151794307713,
+        "f1": 0.7286038879070942
+      }
+    },
+    "100": {
+      "full_timeline": {
+        "tp": 4344,
+        "fp": 266,
+        "fn": 2929,
+        "precision": 0.942299349240781,
+        "recall": 0.5972776020899216,
+        "f1": 0.7311285029033072
+      },
+      "processed_only": {
+        "tp": 4344,
+        "fp": 266,
+        "fn": 2929,
+        "precision": 0.942299349240781,
+        "recall": 0.5972776020899216,
+        "f1": 0.7311285029033072
+      }
+    }
+  },
+  "source_frames": 10933,
+  "center_windows": 10931,
+  "processed": 10931,
+  "skipped": 0,
+  "seconds": 514.768,
+  "detection_fps": 21.234808690516893,
+  "source_to_detection_ms": {
+    "mean": 61.933,
+    "n": 10931,
+    "p50": 61.53,
+    "p90": 65.458,
+    "p95": 66.717
+  },
+  "preview": {
+    "frames_encoded": 10931,
+    "frames_decoded": 10931,
+    "frames_painted": 10931,
+    "preview_waiting_replaced": 0,
+    "encode_fps": 21.237880600146863,
+    "paint_fps": 21.238373049375664,
+    "source_to_encoded_ms": {
+      "p50": 74.68995262615863,
+      "p95": 79.81143831597137
+    },
+    "source_to_paint_ms": {
+      "p50": 93.65454,
+      "p95": 102.28310350000001
+    },
+    "receive_to_paint_ms": {
+      "p50": 18.910314,
+      "p95": 24.918589
+    },
+    "paint_after_detection_s": 0.03411574200003997
+  }
+}

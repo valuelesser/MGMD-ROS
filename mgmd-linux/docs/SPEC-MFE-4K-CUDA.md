@@ -1,6 +1,6 @@
 # SPEC-MFE-4K-CUDA · 4K 运动前景提取实验
 
-`spec_version: 0.4.0` · `branch: exp/mfe-4k-cuda` · 基线 `657d8e3` · 2026-12-16
+`spec_version: 0.5.0` · `branch: master` · 基线 `657d8e3` · 2026-12-18
 
 ## 0. 维护约定
 
@@ -175,6 +175,7 @@ build.sh 在回放脚本副本中插入实验入口。运行时 MULTI_VARIANT �
 
 | 日期 | 版本 | 变更与原因 | 验收范围 |
 |---|---|---|---|
+| 2026-12-18 | 0.5.0 | 发布默认 NVENC 异步预览的 4K 专用入口 | 五片 ARD-MAV 29.97 Hz 与 MvDT Cam3 平均帧率实播，核对检测、跳窗、编码、绘制和精度 |
 | 2026-12-16 | 0.4.0（文档） | 将共享解码帧与 NVENC 实时预览标为 4K GPU 文件回放默认方案 | 两片编码输出、phantom08 完整实时绘制、帧数守恒与 P95。见 §11 |
 | 2026-12-16 | 0.3.0（文档） | 登记原生 Linux 下坐标与预览解耦的原型实测 | phantom08 短段对照、未压缩 4K 全片、源帧匹配与 HUD。见 §10 |
 | 2026-12-15 | 0.3.0 | 新增独立线程与单槽覆盖式预览，对比相同画面传输下的调度表现 | 过载时帧框一致、全片检测跳窗、Qt 绘制、队列覆盖和 P95。见 §9 |
@@ -290,7 +291,7 @@ python3 score_thread.py > thread.json
 
 **默认方案适用于 4K GPU 文件按源节拍回放。** 检测进程的 NVDEC、源帧调度和检测话题保持各自的职责，预览进程复用检测侧解码帧，使用 CUDA 画框和 HUD、NVENC H.264 编码，再由 Qt 窗口边收边显示。同步及未压缩 ROS 预览保留为兼容与性能对照。关闭预览时检测独立运行。
 
-本节记录基于 c9fa3e5 在本机 WSL2、Ubuntu 20.04、ROS Noetic 容器与 WSLg 的原型。规格默认已确定，正式 `track_gpu.launch` 和 `showcase.launch` 仍使用原 ROS 图像入口。实测覆盖 RTX 3050 Laptop GPU、TensorRT 10.7 FP16 的 LAC/LAD、MFE score、单检测流、候选最小面积 60、预热 12 窗和 30000/1001 Hz 的 4K 视频文件。
+本节记录基于 c9fa3e5 在本机 WSL2、Ubuntu 20.04、ROS Noetic 容器与 WSLg 的原型。该原型通过临时运行副本启动，主分支的 4K 专用入口见 §11.4。实测覆盖 RTX 3050 Laptop GPU、TensorRT 10.7 FP16 的 LAC/LAD、MFE score、单检测流、候选最小面积 60、预热 12 窗和 30000/1001 Hz 的 4K 视频文件。
 
 ### 11.2 帧交接、编码与显示
 
@@ -313,3 +314,7 @@ python3 score_thread.py > thread.json
 整片实时窗口读入 1,501 帧，检测 1,321 窗、跳过 178 窗。5 个待预览帧被替换，编码、解码与绘制均为 1,494 帧。源到绘制 P50 为 129.57 ms，接收码流到绘制 P95 为 32.09 ms，片尾在检测结束后 30.47 ms 绘制。两段落盘输出已回读核验编码帧数和画框。实测边界为本机文件回放与 Qt 绘制。
 
 本机原型运行副本位于容器的 `/tmp/mgmd-live-nvenc-c9fa3e5`。在该目录运行 `bash run.sh 0` 会让 phantom08 按源节拍整片实播，生成逐帧编码和绘制计时。码流样片与逐帧日志留在实验环境，版本库保留[机器可读摘要](../outputs/tables/mfe_4k_shared_nvenc_live_20261216.json)。
+
+### 11.4 主分支 4K 入口
+
+`run_4k.sh` 默认运行共享解码帧异步预览，采用 TensorRT FP16 LAC/LAD 和 MFE `score`。用 `--no-preview` 关闭预览。部署步骤、展示命令及全片指标见 [4K 项目进展与演示](MGMD-4K-PROGRESS.md)。

@@ -1,0 +1,305 @@
+{
+  "iou": 0.5,
+  "resolution": [
+    3840,
+    2160
+  ],
+  "source_fps": 29.97002997002997,
+  "total": {
+    "source_frames": 8365,
+    "center_windows": 8355,
+    "processed": 8200,
+    "skipped": 155,
+    "seconds": 279.042,
+    "detector_fps": 29.386257265931295,
+    "skip_fraction": 0.01855176540993417,
+    "full_timeline": {
+      "tp": 4039,
+      "fp": 1128,
+      "fn": 4240,
+      "precision": 0.78169150377395,
+      "recall": 0.4878608527599952,
+      "f1": 0.6007734642272795
+    },
+    "processed_only": {
+      "tp": 4039,
+      "fp": 1128,
+      "fn": 4093,
+      "precision": 0.78169150377395,
+      "recall": 0.4966797835710772,
+      "f1": 0.6074140912850591
+    },
+    "frames_encoded": 8352,
+    "frames_decoded": 8352,
+    "frames_painted": 8352,
+    "preview_waiting_replaced": 3,
+    "painted_per_detector_wall_second": 29.93097813232417
+  },
+  "clips": {
+    "phantom08": {
+      "source_frames": 1501,
+      "center_windows": 1499,
+      "processed": 1345,
+      "skipped": 154,
+      "skipped_gt": 146,
+      "seconds": 50.076,
+      "detection_fps": 26.859174055435737,
+      "source_to_detection_ms": {
+        "mean": 80.734,
+        "n": 1345,
+        "p50": 83.002,
+        "p90": 99.634,
+        "p95": 103.414
+      },
+      "full_timeline": {
+        "tp": 686,
+        "fp": 367,
+        "fn": 737,
+        "precision": 0.6514719848053181,
+        "recall": 0.4820801124385102,
+        "f1": 0.5541195476575121
+      },
+      "processed_only": {
+        "tp": 686,
+        "fp": 367,
+        "fn": 591,
+        "precision": 0.6514719848053181,
+        "recall": 0.5371965544244323,
+        "f1": 0.5888412017167381
+      },
+      "preview": {
+        "frames_encoded": 1499,
+        "frames_decoded": 1499,
+        "frames_painted": 1499,
+        "preview_waiting_replaced": 0,
+        "encode_fps": 29.97156630557348,
+        "paint_fps": 29.98252705628756,
+        "source_to_encoded_ms": {
+          "p50": 102.74045666665188,
+          "p95": 120.32342299989976
+        },
+        "source_to_paint_ms": {
+          "p50": 127.709908,
+          "p95": 146.73119199999996
+        },
+        "receive_to_paint_ms": {
+          "p50": 24.155336,
+          "p95": 31.931988699999998
+        },
+        "paint_after_detection_s": 0.0323660410000457
+      }
+    },
+    "phantom30": {
+      "source_frames": 1498,
+      "center_windows": 1496,
+      "processed": 1496,
+      "skipped": 0,
+      "skipped_gt": 0,
+      "seconds": 49.967,
+      "detection_fps": 29.93976024175956,
+      "source_to_detection_ms": {
+        "mean": 54.996,
+        "n": 1496,
+        "p50": 54.247,
+        "p90": 60.099,
+        "p95": 62.645
+      },
+      "full_timeline": {
+        "tp": 1033,
+        "fp": 32,
+        "fn": 463,
+        "precision": 0.9699530516431925,
+        "recall": 0.6905080213903744,
+        "f1": 0.8067161265130808
+      },
+      "processed_only": {
+        "tp": 1033,
+        "fp": 32,
+        "fn": 463,
+        "precision": 0.9699530516431925,
+        "recall": 0.6905080213903744,
+        "f1": 0.8067161265130808
+      },
+      "preview": {
+        "frames_encoded": 1496,
+        "frames_decoded": 1496,
+        "frames_painted": 1496,
+        "preview_waiting_replaced": 0,
+        "encode_fps": 29.976721417174534,
+        "paint_fps": 29.98325231512196,
+        "source_to_encoded_ms": {
+          "p50": 66.4950328332452,
+          "p95": 76.81992099989543
+        },
+        "source_to_paint_ms": {
+          "p50": 90.4236835,
+          "p95": 104.2273235
+        },
+        "receive_to_paint_ms": {
+          "p50": 23.586277000000003,
+          "p95": 30.5507275
+        },
+        "paint_after_detection_s": 0.03966717600007996
+      }
+    },
+    "phantom58": {
+      "source_frames": 2218,
+      "center_windows": 2216,
+      "processed": 2216,
+      "skipped": 0,
+      "skipped_gt": 0,
+      "seconds": 73.984,
+      "detection_fps": 29.952422145328722,
+      "source_to_detection_ms": {
+        "mean": 48.414,
+        "n": 2216,
+        "p50": 47.827,
+        "p90": 52.397,
+        "p95": 54.062
+      },
+      "full_timeline": {
+        "tp": 1247,
+        "fp": 210,
+        "fn": 969,
+        "precision": 0.8558682223747426,
+        "recall": 0.5627256317689531,
+        "f1": 0.6790089844813504
+      },
+      "processed_only": {
+        "tp": 1247,
+        "fp": 210,
+        "fn": 969,
+        "precision": 0.8558682223747426,
+        "recall": 0.5627256317689531,
+        "f1": 0.6790089844813504
+      },
+      "preview": {
+        "frames_encoded": 2216,
+        "frames_decoded": 2216,
+        "frames_painted": 2216,
+        "preview_waiting_replaced": 0,
+        "encode_fps": 29.9784481236165,
+        "paint_fps": 29.98678587834845,
+        "source_to_encoded_ms": {
+          "p50": 60.476822666714725,
+          "p95": 67.60609308335574
+        },
+        "source_to_paint_ms": {
+          "p50": 84.7239675,
+          "p95": 94.438772
+        },
+        "receive_to_paint_ms": {
+          "p50": 23.9867405,
+          "p95": 30.195182250000002
+        },
+        "paint_after_detection_s": 0.03492626000002019
+      }
+    },
+    "phantom63": {
+      "source_frames": 1799,
+      "center_windows": 1797,
+      "processed": 1797,
+      "skipped": 0,
+      "skipped_gt": 0,
+      "seconds": 60.016,
+      "detection_fps": 29.942015462543324,
+      "source_to_detection_ms": {
+        "mean": 56.764,
+        "n": 1797,
+        "p50": 56.068,
+        "p90": 62.039,
+        "p95": 64.723
+      },
+      "full_timeline": {
+        "tp": 192,
+        "fp": 284,
+        "fn": 1605,
+        "precision": 0.40336134453781514,
+        "recall": 0.10684474123539232,
+        "f1": 0.16893972723273207
+      },
+      "processed_only": {
+        "tp": 192,
+        "fp": 284,
+        "fn": 1605,
+        "precision": 0.40336134453781514,
+        "recall": 0.10684474123539232,
+        "f1": 0.16893972723273207
+      },
+      "preview": {
+        "frames_encoded": 1796,
+        "frames_decoded": 1796,
+        "frames_painted": 1796,
+        "preview_waiting_replaced": 1,
+        "encode_fps": 29.960518305381697,
+        "paint_fps": 29.973224337102227,
+        "source_to_encoded_ms": {
+          "p50": 69.13520216664892,
+          "p95": 80.2064429166478
+        },
+        "source_to_paint_ms": {
+          "p50": 90.87177299999999,
+          "p95": 104.32441975
+        },
+        "receive_to_paint_ms": {
+          "p50": 21.530371000000002,
+          "p95": 27.20468325
+        },
+        "paint_after_detection_s": 0.03153006799993818
+      }
+    },
+    "phantom70": {
+      "source_frames": 1349,
+      "center_windows": 1347,
+      "processed": 1346,
+      "skipped": 1,
+      "skipped_gt": 1,
+      "seconds": 44.999,
+      "detection_fps": 29.911775817240382,
+      "source_to_detection_ms": {
+        "mean": 52.761,
+        "n": 1346,
+        "p50": 51.804,
+        "p90": 59.079,
+        "p95": 62.177
+      },
+      "full_timeline": {
+        "tp": 881,
+        "fp": 235,
+        "fn": 466,
+        "precision": 0.7894265232974911,
+        "recall": 0.6540460282108389,
+        "f1": 0.7153877385302476
+      },
+      "processed_only": {
+        "tp": 881,
+        "fp": 235,
+        "fn": 465,
+        "precision": 0.7894265232974911,
+        "recall": 0.6545319465081724,
+        "f1": 0.7156783103168156
+      },
+      "preview": {
+        "frames_encoded": 1345,
+        "frames_decoded": 1345,
+        "frames_painted": 1345,
+        "preview_waiting_replaced": 2,
+        "encode_fps": 29.93430009125148,
+        "paint_fps": 29.954744351506132,
+        "source_to_encoded_ms": {
+          "p50": 64.35294866673757,
+          "p95": 76.88464560005741
+        },
+        "source_to_paint_ms": {
+          "p50": 88.863016,
+          "p95": 106.238558
+        },
+        "receive_to_paint_ms": {
+          "p50": 24.081188,
+          "p95": 31.75698
+        },
+        "paint_after_detection_s": 0.034176466999952027
+      }
+    }
+  }
+}

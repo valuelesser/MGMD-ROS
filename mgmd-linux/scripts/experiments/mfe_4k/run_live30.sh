@@ -2,7 +2,7 @@
 # Run inside the isolated SPEC-MFE-4K-CUDA replay workspace.
 set -euo pipefail
 cd "$(dirname "$0")"
-export MULTI_VARIANT=tf MFE_CASE=solve DISPLAY=127.0.0.1:47 QT_X11_NO_MITSHM=1
+export MULTI_VARIANT=tf MFE_CASE=solve DISPLAY=127.0.0.1:47 QT_X11_NO_MITSHM=1 MGMD_REPLAY_RATE=30.0
 xdpyinfo >/dev/null
 sed -i 's/\r$//' project/ros1_ws/src/mav_tracker/mav_tracker_nodes/scripts/qt_preview.py
 for view in qt plain; do

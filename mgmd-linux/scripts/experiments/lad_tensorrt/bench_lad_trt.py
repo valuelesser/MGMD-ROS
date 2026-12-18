@@ -117,6 +117,9 @@ def main():
     if variant in ("crop", "tf", "mfe"):
         from multi_ops import install
         install(variant)
+        if os.getenv("MFE_CASE"):
+            import mfe_experiment
+            mfe_experiment.install()
     if backend == "trt":
         original = cuda_pipeline.cuda_model
 

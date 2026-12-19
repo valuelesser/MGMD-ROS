@@ -1,23 +1,18 @@
 # MGMD 4K 进展、全片评测与演示
 
-截至 2026-12-18，`master` 已快进合入 `origin/exp/mfe-4k-cuda`（`69696e4`）。4K 专用入口默认开启该分支 §11 的异步预览。NVDEC 解码帧经 CUDA 共享显存交给独立进程画框和编码，Qt 窗口实时播放 4K H.264 码流。检测仍发布到 `/mav/detections`。本轮沿用该预览原型的 MFE `score`、TensorRT FP16 LAC/LAD、单检测流、最小候选面积 60 和 12 窗预热。
+截至 2026-12-18，`master` 的 4K 专用入口 `run_4k.sh` 默认开启 NVENC 异步预览，并以单检测流运行。六段全片评测使用同一套检测配置，候选最小面积为 60 平方像素，预热 12 个窗口。
 
-## 分支进度
+## 当前主分支的优化
 
-| 分支 | 检查时提交 | 进度 |
-|---|---|---|
-| `master` | `ee31df8` | 原主线已有 4K TF、BUF 和候选筛选优化。本次可快进合入最新实验链路。 |
-| `exp/mfe-4k-cuda` | `69696e4` | 包含 TensorRT 分支，增加 MFE CUDA 优化和异步预览实验。历史不限速五片中 `solve` 达到 44.61 FPS、F1 60.47%。4K 实时 NVENC 原型使用 `score`，本轮沿用同一配置。 |
-| `exp/lad-tensorrt-fp16` | `657d8e3` | TensorRT FP16、直接裁剪和 TF 行筛选的组合在不限速五片中为 32.09 FPS、F1 60.27%。 |
-| `exp/mfe-ransac-graph-fused-gray` | `3b14d78` | 含独立的双向掩膜与首遍形态学融合提交。后续 4K 分支有独立的 MFE 分步验证和全片数据。 |
-| `exp/gpu-imu-mfe` | `3cc9dea` | GPU IMU、视觉对齐和 bag 预览实验，评测覆盖与本轮 4K 视频不同。 |
-| `docker` | 本地 `ed8cb69`，远端 `7e6cee1` | 容器工作区和实时桌面预览记录，本地多一个文档提交。 |
-| `backup-before-onnx` | `330c400` | ONNX 迁移前的 ROS1 阶段备份。 |
-| `result` | `36f8292` | 冻结的离线论文复现结果，历史 F1 为 67.52%。 |
+| 环节 | 当前 4K 回放启用的优化 |
+|---|---|
+| 解码与显存 | NVDEC 将 4K 视频解码到 GPU，前景提取、跟踪和候选处理在显存中完成，减少图像在 CPU 与 GPU 之间的往返。 |
+| 运动前景提取（MFE） | 保留全分辨率 LK，复用灰度帧。CUDA 合并双向差分掩膜并按 32 位打包执行形态学。连通域按 2×2 图块合并，对活动区域做稀疏统计。默认 `score` 将 RANSAC 假设评分融合到 CUDA 内核。 |
+| 轨迹关联（TF） | 两轮关联的代价计算采用有界网格，分配前筛掉没有有效匹配的轨迹行。GPU 常驻算子在同一内核中筛选并收集前景候选。 |
+| 分类与检测（LAC/LAD） | LAC 和 LAD 使用 TensorRT FP16。CUDA 从原始 BGR 帧直接裁剪候选区域，LAC 按候选量动态批处理，LAD 启用候选批处理与单候选 CUDA Graph。 |
+| 实时调度与预览 | 检测按回放节拍跳过过期窗口，跳过检测的中心帧仍可作为无框画面显示。预览进程复用 NVDEC 解码帧，在 GPU 叠加检测框和 HUD，用 NVENC 编码 4K H.264，再由 Qt 绘制。预览拥塞时用新帧替换等待帧，替换数与检测跳窗分开统计。 |
 
-选择 4K 分支依据同类五片全长评测、它对 TensorRT 分支的继承关系，以及共享解码帧的预览验证状态。历史指标与本次实时评测的节拍及预览负载有差异。[MFE 分步与预览规格](SPEC-MFE-4K-CUDA.md) · [ROS 规格 §8](SPEC-ROS.md#8-修正记录每轮必填)
-
-另核对了游离工作树。`9aa2c04` 是独立的 LAD 多流历史实验，`046323d`、`d4a93f7`、`a6729bd` 均已在旧主线的提交历史中。
+仓库还保留自定义 RANSAC 求解器 `solve` 和半分辨率 LK 的对照配置。表中的优化对应下文实际评测使用的 `score` 配置。[MFE 分步与预览规格](SPEC-MFE-4K-CUDA.md) · [ROS GPU 优化记录](SPEC-ROS.md#8-修正记录每轮必填)
 
 ## 4K 全片实测
 
@@ -55,7 +50,7 @@ P/R/F1 以 XML 标注为准，按源帧做 IoU ≥ 0.50 的最大数量一对一
 
 本次测试的容器目录为 `/tmp/mgmd-4k-master-20261218`。在同一台机器上继续演示，可将 `$stage` 设为该目录并直接运行下一节的命令。
 
-重新部署时，在 Windows PowerShell 中进入项目的 `mgmd-all-in-gpu` 仓库。需要 Docker Desktop、已有的 `mgmd-ros` 和 `mgmd-ros-display` 容器，以及分支 §11 实验环境里的模型、TensorRT 引擎和 CUDA 库。下面从 Git 提取本次代码，用实验环境的运行依赖创建一个独立目录。
+重新部署时，在 Windows PowerShell 中进入项目的 `mgmd-all-in-gpu` 仓库。需要 Docker Desktop、已有的 `mgmd-ros` 和 `mgmd-ros-display` 容器，以及共享 NVENC 预览实验环境里的模型、TensorRT 引擎和 CUDA 库。下面从 Git 提取本次代码，用实验环境的运行依赖创建一个独立目录。
 
 ```powershell
 docker desktop start

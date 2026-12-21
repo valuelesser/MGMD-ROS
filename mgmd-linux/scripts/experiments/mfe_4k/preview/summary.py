@@ -26,8 +26,8 @@ def stats(v):
     return {name: float(np.percentile(v, p)) for name, p in (("p50", 50), ("p95", 95))}
 
 report = dict(
-    source=sys.argv[2], source_frames=read, source_fps=float(sys.argv[3]), encoded_size=[3840, 2160],
-    displayed_size=[1280, 720], detector_fps=analyzed / float(m[5]),
+    source=sys.argv[2], source_frames=read, source_fps=float(sys.argv[3]), encoded_size=enc.get("encoded_size", [3840, 2160]),
+    displayed_size=view.get("displayed_size", [1280, 720]), detector_fps=analyzed / float(m[5]),
     detector_windows=analyzed, detector_skipped=skipped,
     frames_encoded=len(rows), frames_decoded=view["decoded"], frames_painted=len(drawn),
     preview_waiting_replaced=enc["dropped"],

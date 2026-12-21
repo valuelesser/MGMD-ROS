@@ -11,7 +11,7 @@ from PyQt5.QtCore import QRect, Qt, QTimer
 from PyQt5.QtGui import QImage, QPainter
 from PyQt5.QtWidgets import QApplication, QWidget
 
-width, height = 1280, 720
+width, height = map(int, sys.argv[4:6]) if len(sys.argv) == 6 else (1280, 720)
 header = struct.Struct("<QQQ")
 native = C.CDLL(str(Path(__file__).resolve().with_name("viewer.so")))
 native.viewer_open.restype = C.c_void_p
@@ -27,7 +27,7 @@ class Viewer(QWidget):
         super().__init__()
         self.output = output
         self.close_at_end = close_at_end
-        self.setWindowTitle("MGMD Live Async Preview | NVENC 4K")
+        self.setWindowTitle("MGMD Live Async Preview | NVENC")
         self.resize(width, height)
         self.guard = Lock()
         self.mailbox = self.current = None
@@ -124,7 +124,7 @@ class Viewer(QWidget):
     def save(self):
         Path(self.output).write_text(json.dumps(
             dict(received=self.received, decoded=self.decoded, error=self.error,
-                 paint=self.paint_times, drained=self.finished)))
+                 paint=self.paint_times, drained=self.finished, displayed_size=[width, height])))
 
 
 app = QApplication(sys.argv)

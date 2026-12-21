@@ -41,36 +41,13 @@ if python3 -c 'import rosgraph, sys; sys.exit(0 if rosgraph.is_master_online() e
 fi
 export DISPLAY="${DISPLAY:-127.0.0.1:47}" QT_X11_NO_MITSHM=1
 unset MGMD_NVENC_PREVIEW_FIFO MGMD_NVENC_PREVIEW_TIMINGS
-viewer=
-fifo_dir=
-cleanup() {
-    if [[ -n $viewer ]]; then
-        kill -TERM "$viewer" 2>/dev/null || true
-        for attempt in {1..10}; do
-            if ! kill -0 "$viewer" 2>/dev/null; then break; fi
-            sleep .1
-        done
-        kill -KILL "$viewer" 2>/dev/null || true
-        wait "$viewer" 2>/dev/null || true
-    fi
-    if [[ -n $fifo_dir ]]; then
-        rm -f -- "$fifo_dir/preview.fifo"
-        rmdir -- "$fifo_dir"
-    fi
-}
-trap cleanup EXIT
+source "$experiment/preview/session.sh"
+trap preview_cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
 if (( preview )); then
-    xdpyinfo >/dev/null
-    for binary in encode.so viewer.so; do
-        test -s "$experiment/preview/$binary" || {
-            echo "Build $experiment/preview/$binary with build_native.sh" >&2
-            exit 1
-        }
-    done
-    export PYTHONPATH="$experiment/preview:${PYTHONPATH:-}"
+    preview_setup "$experiment/preview"
 fi
 
 for clip in "${clips[@]}"; do
@@ -88,7 +65,8 @@ for clip in "${clips[@]}"; do
     if (( ! preview )); then label+="-headless"; fi
     stem="$root/logs/$label"
     if (( preview )); then
-        fifo_dir=$(mktemp -d "$root/.preview.XXXXXX")
+        preview_start "$experiment/preview" "$root" "$stem" 1280 720
+    fifo_dir=$(mktemp -d "$root/.preview.XXXXXX")
         fifo="$fifo_dir/preview.fifo"
         mkfifo "$fifo"
         export MGMD_NVENC_PREVIEW_FIFO="$fifo" MGMD_NVENC_PREVIEW_TIMINGS="$stem-encode.json"
@@ -99,19 +77,7 @@ for clip in "${clips[@]}"; do
     echo "Running $label"
     bash "$trt/run_lad_trt.sh" "$root" "$project" "$video" trt live "$label"
     if (( preview )); then
-        for attempt in {1..40}; do
-            if ! kill -0 "$viewer" 2>/dev/null; then break; fi
-            sleep .25
-        done
-        if kill -0 "$viewer" 2>/dev/null; then
-            echo "Qt viewer did not finish after the NVENC stream closed" >&2
-            exit 1
-        fi
-        wait "$viewer"
-        viewer=
-        rm -f -- "$fifo"
-        rmdir -- "$fifo_dir"
-        fifo_dir=
+        preview_finish
         python3 "$experiment/preview/summary.py" "$stem" "$source" "$MGMD_REPLAY_RATE"
     fi
 done

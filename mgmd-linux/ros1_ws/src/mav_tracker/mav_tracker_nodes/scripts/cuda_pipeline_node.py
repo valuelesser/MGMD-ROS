@@ -258,8 +258,8 @@ def main():
         if fifo := os.getenv("MGMD_NVENC_PREVIEW_FIFO"):
             from shared_preview import Producer
 
-            if (width, height) != (3840, 2160) or not realtime or debug is not None:
-                raise ValueError("Shared NVENC preview requires real-time 4K input with ROS image preview disabled")
+            if (width, height) not in ((1920, 1080), (3840, 2160)) or not realtime or debug is not None:
+                raise ValueError("Shared NVENC preview requires real-time 1080p or 4K input with ROS image preview disabled")
             shared = Producer(width, height, fifo, preview_library, source_rate)
             stack.callback(shared.close)
 
@@ -448,7 +448,8 @@ def main():
         if shared:
             shared.close()
             Path(os.environ["MGMD_NVENC_PREVIEW_TIMINGS"]).write_text(json.dumps(
-                dict(start=started, detector_end=detector_end, dropped=shared.dropped, frames=shared.rows)))
+                dict(start=started, detector_end=detector_end, encoded_size=[width, height],
+                     dropped=shared.dropped, frames=shared.rows)))
         if parity:
             rospy.loginfo("GPU track confirmation: frames=%d tf_track_rows=%d reused_rows=%d windows_with_reuse=%d",
                           confirm_frames, tracked_total, reused_total, reused_windows)

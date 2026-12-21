@@ -37,6 +37,8 @@ P、R、F1 采用项目既有的 IoU ≥ 0.25 匈牙利一对一匹配。首尾�
 
 ## 复跑命令
 
+以下命令对应 `774cb45`。当前主分支的同口径基线运行与评分均使用 `--baseline`，详见 [1080p 加速评测](hd_score_nvenc_20261221.md)。
+
 在已有 GPU、ROS Noetic、WSLg 与 NVENC 依赖的 `mgmd-ros` 容器内运行。运行目录应包含从当前源码部署的 `project`、它所需的模型和 CUDA 库，以及已构建的 `encode.so` 与 `viewer.so`。其准备方式见 [共享 NVENC 环境部署](../../docs/MGMD-4K-PROGRESS.md#在当前工作站部署)。当前工作站保留了本轮运行目录及原始日志。单片演示可把 `phantom47` 等视频名加到跑片命令末尾。
 
 ```bash

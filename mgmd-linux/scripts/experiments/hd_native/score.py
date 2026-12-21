@@ -17,11 +17,17 @@ def metrics(result):
     return {key: getattr(result, key) for key in ("tp", "fp", "fn", "precision", "recall", "f1")}
 
 
-def score(annotations, logs, clip, rate, leading, frame_count):
+def score(annotations, logs, clip, rate, leading, frame_count, profile="baseline"):
     stem = logs / clip
     log = stem.with_suffix(".log").read_text()
     assert "process has finished cleanly" in log and "Traceback" not in log, stem
-    for marker in ("1 detection lane(s)", "batch=False graph=True", "NVDEC"):
+    mode_markers = {
+        "baseline": ("Replay variant=base", "batch=False graph=True", "backend=ort"),
+        "optimized": ("Replay variant=tf", "MFE experiment=score", "batch=True graph=True",
+                      "LAC TensorRT", "LAD TensorRT", "backend=trt"),
+    }
+    for marker in ("1 detection lane(s)", "NVDEC", f"HD detection profile={profile}",
+                   "candidate_min_area=15", *mode_markers[profile]):
         assert marker in log, (stem, marker)
     counts = re.search(r"GPU summary: read=(\d+) processed=(\d+) skipped=(\d+) "
                        r"detection_frames=(\d+) wall=([\d.]+)s", log)
@@ -57,15 +63,22 @@ def main():
     parser.add_argument("runtime", type=Path)
     parser.add_argument("annotations", type=Path)
     parser.add_argument("--manifest", type=Path, default=Path(__file__).with_name("manifest.tsv"))
+    parser.add_argument("--baseline", action="store_true")
+    parser.add_argument("--videos", nargs="+", choices=[video_id_to_name(i) for i in TEST_IDS])
     args = parser.parse_args()
+    profile = "baseline" if args.baseline else "optimized"
+    logs = args.runtime / ("logs-baseline" if args.baseline else "logs")
     runs = {}
     for line in args.manifest.read_text().splitlines():
         clip, rate, leading, length = line.split()
-        runs[clip] = score(args.annotations, args.runtime / "logs", clip, float(rate), int(leading), int(length))
-    assert list(runs) == [video_id_to_name(i) for i in TEST_IDS]
+        if not args.videos or clip in args.videos:
+            runs[clip] = score(args.annotations, logs, clip, float(rate), int(leading), int(length), profile)
+    assert list(runs) == [video_id_to_name(i) for i in TEST_IDS
+                          if not args.videos or video_id_to_name(i) in args.videos]
     total = {key: sum(row[key] for row in runs.values())
              for key in ("source_frames", "center_windows", "processed", "skipped", "seconds")}
-    assert total["source_frames"] == 28337
+    if not args.videos:
+        assert total["source_frames"] == 28337
     total["detection_fps"] = total["processed"] / total["seconds"]
     total["coverage"] = total["processed"] / total["center_windows"]
     for scope in ("full_timeline", "processed_only"):
@@ -75,7 +88,7 @@ def main():
     for key in ("frames_encoded", "frames_decoded", "frames_painted", "preview_waiting_replaced"):
         total[key] = sum(row["preview"][key] for row in runs.values())
     total["painted_per_detector_wall_second"] = total["frames_painted"] / total["seconds"]
-    print(json.dumps(dict(resolution=RESOLUTION, iou=IOU, total=total, clips=runs), indent=2, allow_nan=False))
+    print(json.dumps(dict(profile=profile, resolution=RESOLUTION, iou=IOU, total=total, clips=runs), indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

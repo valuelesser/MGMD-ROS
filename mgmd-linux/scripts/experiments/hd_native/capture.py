@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Capture detection boxes before ROS serialization can replace the source frame ID."""
-from functools import partial
 import json
 import os
 from pathlib import Path
 
 import cuda_pipeline_node as node
-from mgmd_onnx import cuda_parity
+from scripts.experiments.lad_tensorrt.bench_lad_trt import configure_replay
 
 
 def main():
-    # Keep the 1080p area threshold and increase only the GPU workspace limits.
-    cuda_parity.CudaTf = partial(cuda_parity.CudaTf, track_capacity=12288, det_capacity=3072)
+    profile = os.environ["MGMD_HD_PROFILE"]
+    print(f"HD detection profile={profile}", flush=True)
+    backend, variant = {"baseline": ("ort", "base"), "optimized": ("trt", "tf")}[profile]
+    configure_replay(backend, variant, min_area=15)
     rows = []
     build = node.build_detection_array
 

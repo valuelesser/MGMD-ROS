@@ -96,8 +96,7 @@ class TensorRtLadGraph:
         return self.selected.clone()
 
 
-def main():
-    import cuda_pipeline_node as node
+def configure_replay(backend, variant, min_area):
     from mgmd.mfe import MFEConfig
     from mgmd_onnx import cuda_parity
 
@@ -106,13 +105,11 @@ def main():
 
     def scaled(config):
         config = recommended(config)
-        config.min_area = 60
+        config.min_area = min_area
         return config
 
     MFEConfig.apply_recommended = scaled
-    backend = os.environ["LAD_BENCH_BACKEND"]
-    print(f"LAD benchmark backend={backend} candidate_min_area=60", flush=True)
-    variant = os.environ.get("MULTI_VARIANT", "base")
+    print(f"LAD benchmark backend={backend} candidate_min_area={min_area}", flush=True)
     print(f"Replay variant={variant}", flush=True)
     if variant in ("crop", "tf", "mfe"):
         from multi_ops import install
@@ -136,6 +133,11 @@ def main():
     elif backend != "ort":
         raise ValueError(f"Unknown LAD backend: {backend}")
 
+
+def main():
+    import cuda_pipeline_node as node
+
+    configure_replay(os.environ["LAD_BENCH_BACKEND"], os.environ.get("MULTI_VARIANT", "base"), 60)
     original_build = node.build_detection_array
     rows = []
 

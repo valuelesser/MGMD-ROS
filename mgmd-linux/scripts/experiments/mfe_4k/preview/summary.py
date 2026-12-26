@@ -38,5 +38,8 @@ report = dict(
     receive_to_paint_ms=stats([(r[4]-r[2])/1e6 for r in drawn]),
     paint_after_detection_s=drawn[-1][4]/1e9 - enc["detector_end"],
 )
+if "decoded_size" in view:
+    report["decoded_size"] = view["decoded_size"]
+    assert report["decoded_size"] == report["encoded_size"]
 root.with_name(root.name+"-summary.json").write_text(json.dumps(report, indent=2) + "\n")
 print(json.dumps(report, indent=2))

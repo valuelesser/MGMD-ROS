@@ -1,4 +1,4 @@
-# MGMD GPU 视频检测交付版 · ros-video-v2.4.41
+# MGMD GPU 视频检测部署与评测
 
 ## 全片评测
 
@@ -8,9 +8,9 @@
 | [4K ARD-MAV 5 段](mgmd-linux/docs/MGMD-4K-PROGRESS.md) | 78.17% | 48.79% | 60.08% | 29.39 | 155 / 8,355 |
 | [4K MvDT Cam3](mgmd-linux/outputs/tables/mfe_4k_cam3_live_20261218.json) | 92.58% | 58.68% | 71.83% | 21.23 | 0 / 10,931 |
 
-表中沿用 2026-12-21 的 1080p 和 12-18 的 4K 全片记录。ARD-MAV 按全时间轴评分，1080p 使用 IoU ≥ 0.25，4K 使用 IoU ≥ 0.50，跳窗中的标注计为漏检，累计 TP、FP、FN 后计算指标。Cam3 只有中心点标注，此处选 20 px 半径，变帧率源按平均 21.237426 Hz 回放。检测 FPS 为处理窗口数除以检测用时，播放器可继续显示跳窗帧。
+表中沿用 2026-12-21 的 1080p 和 12-18 的 4K 全片记录。ARD-MAV 按全时间轴评分，1080p 使用 IoU ≥ 0.25，4K 使用 IoU ≥ 0.50，跳窗中的标注计为漏检，累计 TP、FP、FN 后计算指标。Cam3 只有中心点标注，此处选 20 px 半径，历史测试按平均 21.237426 Hz 回放。检测 FPS 为处理窗口数除以检测用时，播放器可继续显示跳窗帧。
 
-两种分辨率均保留原图检测，采用 NVDEC、MFE `score`、TF 稀疏行筛选、直接裁剪、TensorRT FP16、LAD 批处理与 CUDA Graph。单检测流按各片节拍运行，候选最小面积分别为 15 和 60 平方像素。默认 NVENC 异步预览以原尺寸编码，Qt 在 1080p 使用原尺寸画布，在 4K 使用 1280×720 画布。
+两种分辨率均保留原图检测，采用 NVDEC、MFE `score`、TF 稀疏行筛选、直接裁剪、TensorRT FP16、LAD 批处理与 CUDA Graph。单检测流按各片节拍运行，候选最小面积分别为 15 和 60 平方像素。上述历史评测的 4K 查看器使用 1280×720 画布。当前主分支用 ffprobe 读取源尺寸和逐帧时间戳，NVENC 和 Qt 解码保留源分辨率，默认窗口等比适配可用桌面的 90%，按 F11 切换全屏。
 
 2026-12-26 从干净副本回放 phantom70 的两种分辨率，各读入 1,349 帧，实测检测速度分别为 29.92 和 29.89 FPS。退出后查看器和预览管道均已清理。另用原日志复核 1080p 三段对照和十五段全量评分。[本次验收 JSON](mgmd-linux/outputs/tables/release_smoke_20261226.json)
 
@@ -26,8 +26,8 @@ docker start mgmd-ros-display
 if ($LASTEXITCODE) { throw 'mgmd-ros-display failed to start' }
 $assets = '/tmp/mgmd-4k-master-20261218'
 $stage = docker exec -u valuelesser mgmd-ros mktemp -d /home/valuelesser/mgmd-release.XXXXXX
-$archive = Join-Path $env:TEMP 'mgmd-v2.4.41.tar'
-git -c core.autocrlf=false archive --format=tar --output=$archive ros-video-v2.4.41 mgmd-linux tracking/data_derived/gt/D4_cam3.csv
+$archive = Join-Path $env:TEMP 'mgmd-gpu-replay.tar'
+git -c core.autocrlf=false archive --format=tar --output=$archive HEAD mgmd-linux tracking/data_derived/gt/D4_cam3.csv
 docker cp $archive "mgmd-ros:$stage/source.tar"
 docker exec -u valuelesser mgmd-ros tar xf "$stage/source.tar" -C $stage
 docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$stage/mgmd-linux/scripts/prepare_gpu_replay.sh" $assets

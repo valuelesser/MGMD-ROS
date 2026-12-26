@@ -32,7 +32,7 @@ MFE_HUD_GROUPS = (
 
 
 def ready_windows(decoder, first, limit, started, rate, realtime, profile, counts, wall_bins, prefetched,
-                  preview_skipped=False):
+                  preview_skipped=False, source_times=None):
     frames = deque((first,), maxlen=3)
     while not rospy.is_shutdown() and (limit == 0 or counts["read"] < limit):
         input_started = time.perf_counter()
@@ -50,12 +50,19 @@ def ready_windows(decoder, first, limit, started, rate, realtime, profile, count
             continue
         if realtime:
             now = time.perf_counter()
-            if frame.seq < int((now - started) * rate):
+            if source_times is None:
+                due = frame.seq / rate
+                deadline = (frame.seq + 1) / rate
+            else:
+                # The three-frame detector presents the middle frame, one behind the decoder.
+                due = source_times[frame.seq - 1]
+                deadline = source_times[frame.seq]
+            if now >= started + deadline:
                 counts["skipped"] += 1
                 if preview_skipped:
                     yield tuple(frames), SKIPPED_WINDOW, None
                 continue
-            delay = started + frame.seq / rate - now
+            delay = started + due - now
             if delay > 0:
                 time.sleep(delay)
                 if wall_bins is not None:
@@ -263,6 +270,8 @@ def main():
             shared = Producer(width, height, fifo, preview_library, source_rate)
             stack.callback(shared.close)
 
+        pts_file = os.getenv("MGMD_PREVIEW_PTS")
+        source_times = json.loads(Path(pts_file).read_text()) if shared and pts_file else None
         started = time.perf_counter()
         if threaded:
             from mgmd_onnx.async_preview import AsyncPreview
@@ -275,7 +284,8 @@ def main():
         source_bins = (defaultdict(float) if wall_bins is not None else None) if dispatch_idle else wall_bins
         windows = ready_windows(decoder, first, limit, started, source_rate, realtime,
                                 profile_mfe, counts, source_bins, prefetched,
-                                preview_skipped=debug is not None or shared is not None)
+                                preview_skipped=debug is not None or shared is not None,
+                                source_times=source_times)
         if dispatch_idle:
             windows = parity.available_windows(windows, dispatch_stats)
             stack.callback(windows.close)
@@ -283,10 +293,12 @@ def main():
             windows = parity.windows(windows)
         for (previous, center, following), job, mfe_timing in windows:
             begin = time.perf_counter()
+            offset = source_times[center.seq] if source_times is not None else center.seq / source_rate
+            source_due = started + offset
             if job is SKIPPED_WINDOW:
                 if shared:
                     shared.submit(center, [], [f"{playback} Frame {center.seq + 1} No detection"],
-                                  started + center.seq / source_rate)
+                                  source_due)
                     continue
                 if worker:
                     worker.submit(center, Header(seq=center.seq, stamp=rospy.Time.now(), frame_id="camera"))
@@ -364,7 +376,7 @@ def main():
             detection_published = time.perf_counter()
             if shared:
                 shared.submit(center, data, [f"{playback} Frame {center.seq + 1} Targets {len(data)}"],
-                              started + center.seq / source_rate)
+                              source_due)
             if terminal_detections and data:
                 rows = [
                     {"id": track_id, "bbox_xyxy": [round(value, 2) for value in row[:4]],
@@ -418,7 +430,6 @@ def main():
                 first_publish_ms = 1000 * since_start
             startup_processed += since_start <= 3
             detected += bool(data)
-            source_due = started + center.seq / source_rate
             latencies["input_to_detection"].append(1000 * (detection_published - center.input_started))
             if parity:
                 timeline = (center.input_started, center.input_read, following.input_started,

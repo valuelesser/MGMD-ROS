@@ -68,7 +68,8 @@ while IFS=$'\t' read -r name rate leading frames; do
     test -s "$video"
     stem="$logs/$name"
     export MGMD_CAPTURE="$stem.json"
-    preview_start "$preview" "$root" "$stem" 1920 1080
+    preview_start "$preview" "$root" "$stem" "$video" "$leading"
+    rate=$MGMD_REPLAY_RATE
     echo "START $profile $name rate=$rate leading=$leading frames=$frames"
     timeout 210 roslaunch -p "$port" mav_tracker_nodes hd_native_capture.launch \
         "video:=$video" "rate:=$rate" "decoder_leading_frames:=$leading" "limit:=$frames" \

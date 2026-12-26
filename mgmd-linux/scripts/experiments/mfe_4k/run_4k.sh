@@ -65,7 +65,7 @@ for clip in "${clips[@]}"; do
     if (( ! preview )); then label+="-headless"; fi
     stem="$root/logs/$label"
     if (( preview )); then
-        preview_start "$experiment/preview" "$root" "$stem" 1280 720
+        preview_start "$experiment/preview" "$root" "$stem" "$video"
     fi
     echo "Running $label"
     bash "$trt/run_lad_trt.sh" "$root" "$project" "$video" trt live "$label"

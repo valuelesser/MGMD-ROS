@@ -14,9 +14,14 @@ preview_setup() {
 }
 
 preview_start() {
-    local directory=$1 runtime=$2 stem=$3 width=$4 height=$5
+    local directory=$1 runtime=$2 stem=$3 video=$4 leading=${5:-0} width height metadata
     fifo_dir=$(mktemp -d "$runtime/.preview.XXXXXX")
     export MGMD_NVENC_PREVIEW_FIFO="$fifo_dir/preview.fifo" MGMD_NVENC_PREVIEW_TIMINGS="$stem-encode.json"
+    export MGMD_PREVIEW_PTS="$fifo_dir/pts.json"
+    metadata=$(python3 "$directory/source_timing.py" "$video" "$leading" "$MGMD_PREVIEW_PTS")
+    read -r width height MGMD_REPLAY_RATE <<< "$metadata"
+    export MGMD_REPLAY_RATE
+    echo "Preview: ${width}x${height}, source PTS, average $MGMD_REPLAY_RATE fps"
     mkfifo "$MGMD_NVENC_PREVIEW_FIFO"
     /usr/bin/python3 "$directory/viewer.py" "$MGMD_NVENC_PREVIEW_FIFO" "$stem-viewer.json" auto-close "$width" "$height" \
         > "$stem-viewer.log" 2>&1 &
@@ -53,9 +58,9 @@ preview_cleanup() {
         viewer=
     fi
     if [[ -n ${fifo_dir:-} ]]; then
-        rm -f -- "$fifo_dir/preview.fifo"
+        rm -f -- "$fifo_dir/preview.fifo" "$fifo_dir/pts.json"
         rmdir -- "$fifo_dir"
         fifo_dir=
     fi
-    unset MGMD_NVENC_PREVIEW_FIFO MGMD_NVENC_PREVIEW_TIMINGS
+    unset MGMD_PREVIEW_PTS MGMD_NVENC_PREVIEW_FIFO MGMD_NVENC_PREVIEW_TIMINGS
 }

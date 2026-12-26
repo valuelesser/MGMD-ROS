@@ -22,6 +22,29 @@ ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` �
 
 ## 运行演示
 
+### 本机一键预览与换片
+
+在 `mgmd-all-in-gpu` 目录打开 PowerShell，确认 Docker Desktop 已运行。下面的命令任选一条执行。脚本会依次启动两个容器，按视频原帧率播放并打开 NVENC 异步预览。
+
+```powershell
+# 默认播放 phantom70
+..\启动1080p.ps1
+
+# 改播 phantom08
+..\启动1080p.ps1 phantom08
+```
+
+**换片时只需替换最后的视频名**，保留前导零，省略 `.mp4`。等上一段结束、PowerShell 返回提示符后再启动下一段。查看全部 15 个可选名称：
+
+```powershell
+Get-Content .\mgmd-linux\scripts\experiments\hd_native\manifest.tsv | ForEach-Object { ($_ -split "\t")[0] }
+```
+
+本机脚本位于仓库上一级，使用容器目录 `/home/valuelesser/mgmd-demo`。从 Git 或源码包部署时，使用下面的 Docker 命令。
+
+### 直接启动 1080p 和 4K 预览
+
+
 首次运行请按 [工作站部署步骤](DELIVERY.md#在当前工作站部署) 准备 Docker 容器、视频、标注、GPU 运行库和引擎。脚本输出 `Ready` 后，在同一个 PowerShell 窗口中使用部署时生成的 `$stage`。下面两条命令分别演示同一视频的 1080p 和 4K 版本。
 
 ```powershell
@@ -35,7 +58,7 @@ docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$hd/run.sh" 
 docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$uhd/run_4k.sh" $stage 70
 ```
 
-运行 1080p 全集时省略 `phantom70`。4K 参数支持 `08`、`30`、`58`、`63`、`70`、`cam3`，也可用 `ard` 跑五段 ARD-MAV，或用 `all` 跑全部六段。评分和导出 JSON 的步骤见 [全量回放与评分](DELIVERY.md#回放与评分)。
+直接调用 `run.sh` 时可把 `phantom70` 换成片单中的任意名称，省略视频名会依次播放全部 15 段。4K 换片时把命令末尾的 `70` 换成对应编号，支持 `08`、`30`、`58`、`63`、`70`、`cam3`，也可用 `ard` 跑五段 ARD-MAV，或用 `all` 跑全部六段。评分和导出 JSON 的步骤见 [全量回放与评分](DELIVERY.md#回放与评分)。
 
 ## GPU 检测流程
 

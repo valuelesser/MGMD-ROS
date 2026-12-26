@@ -1,14 +1,61 @@
-# MGMD 小型无人机检测与 ROS 实时跟踪
+# MGMD 小型无人机检测与跟踪
 
-本项目复现论文 *Motion-Guided Small MAV Detection in Complex and Non-Planar Scenes*（arXiv:2410.10527v1），并将检测链路接入 ROS1 Noetic，支持本地视频回放和电脑摄像头实时输入。
+本项目复现论文 *Motion-Guided Small MAV Detection in Complex and Non-Planar Scenes*（arXiv:2410.10527v1），利用连续视频帧中的相对运动发现小型无人机，再通过轨迹过滤和局部检测确定目标位置。项目支持 **1080p 和 4K 原分辨率 GPU 检测**、ROS1 摄像头输入及离线评测。
 
-**最终交付版 `ros-video-v2.4.41`** 支持 1080p 和 4K 原分辨率检测，默认开启 NVENC 异步预览。见 [部署、演示与评分命令](DELIVERY.md)、[1080p 十五段结果](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md) 和 [4K 六段结果及主分支优化](mgmd-linux/docs/MGMD-4K-PROGRESS.md)。
+[交付版 ros-video-v2.4.41](DELIVERY.md) · [运行演示](#运行演示) · [1080p 逐段结果](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md) · [4K 逐段结果](mgmd-linux/docs/MGMD-4K-PROGRESS.md) · [摄像头接入](#电脑摄像头)
 
-**另一个入口为 1080p ROS 展示版**，支持一条命令打开 Windows 原生预览，也可以用 ROS 启动 rqt。LAC、LAD、双流和已确认轨迹复用均可切换。启动命令、优化说明与实测数据见 [GPU 展示版 README](mgmd-linux/README-showcase.md)。
+## 全片实测
 
-当前开发工程位于 **`mgmd-linux/`**。项目包含离线论文复现和 ROS 实时系统两个阶段；现阶段聚焦图像上的无人机检测与跟踪，不包含飞行控制。
+测试平台为 RTX 3050 Laptop GPU、WSL2、ROS Noetic、CUDA 12.1 和 TensorRT 10.7。各组均开启 NVENC 异步预览，使用单检测流。
 
-## 处理流程
+| 视频 | 匹配条件 | P | R | F1 | 实际检测 FPS | 跳窗 / 总窗口 |
+|---|---|---:|---:|---:|---:|---:|
+| ARD-MAV · 1080p · 15 段 | IoU ≥ 0.25 | 75.10% | 62.88% | **68.45%** | **28.92** | 948 / 28,307 |
+| ARD-MAV · 4K · 5 段 | IoU ≥ 0.50 | 78.17% | 48.79% | **60.08%** | **29.39** | 155 / 8,355 |
+| MvDT · 4K · Cam3 | 中心距离 ≤ 20 px | 92.58% | 58.68% | **71.83%** | **21.23** | 0 / 10,931 |
+
+P、R、F1 分别为精确率、召回率和两者的调和平均值。全时间轴评分将跳过窗口中的目标计入漏检。各组的视频和匹配条件不同，表中的 F1 不能直接用于判断分辨率对精度的影响。
+
+**如何看帧率和跳窗？** 每三个相邻帧组成一个检测窗口，首尾两帧无法作为中心帧。检测跟不上播放进度时，系统会跳过过期窗口，预览仍可显示对应画面。实际检测 FPS 按处理窗口数除以检测总用时计算。
+
+ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` 为 29.77 FPS。Cam3 是变帧率视频，按平均 21.237 FPS 匀速回放，每帧间隔约 47.1 ms。该次运行处理了全部 10,931 个窗口，因此跳窗为 0。[Cam3 原始统计](mgmd-linux/outputs/tables/mfe_4k_cam3_live_20261218.json)
+
+## 运行演示
+
+首次运行请按 [工作站部署步骤](DELIVERY.md#在当前工作站部署) 准备 Docker 容器、视频、标注、GPU 运行库和引擎。脚本输出 `Ready` 后，在同一个 PowerShell 窗口中使用部署时生成的 `$stage`。下面两条命令分别演示同一视频的 1080p 和 4K 版本。
+
+```powershell
+$hd = "$stage/project/scripts/experiments/hd_native"
+$uhd = "$stage/project/scripts/experiments/mfe_4k"
+
+# 1080p，按视频原帧率回放
+docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$hd/run.sh" $stage phantom70
+
+# 4K，按 29.97 FPS 回放
+docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$uhd/run_4k.sh" $stage 70
+```
+
+运行 1080p 全集时省略 `phantom70`。4K 参数支持 `08`、`30`、`58`、`63`、`70`、`cam3`，也可用 `ard` 跑五段 ARD-MAV，或用 `all` 跑全部六段。评分和导出 JSON 的步骤见 [全量回放与评分](DELIVERY.md#回放与评分)。
+
+## GPU 检测流程
+
+| 环节 | 实现 |
+|---|---|
+| 解码 | NVDEC 将视频解码到显存，检测与预览复用原始帧。 |
+| 运动前景提取（MFE） | 全分辨率 LK 配准后计算双向差分。CUDA 合并掩膜、执行形态学操作，并用 `score` 内核为 RANSAC 假设评分。 |
+| 轨迹过滤（TF） | 用运动轨迹筛选候选，关联前过滤无可用匹配的行。1080p 和 4K 的候选最小面积分别为 15 和 60 平方像素。 |
+| 局部分类与检测（LAC / LAD） | 在 GPU 上直接裁剪原图，使用 TensorRT FP16 分类和精修目标框。LAD 支持批处理和单候选 CUDA Graph。 |
+| 异步预览 | GPU 叠加目标框和运行信息，NVENC 按原始分辨率编码 H.264。Qt 使用 1920×1080 或 1280×720 画布分别显示 1080p 或 4K。 |
+
+[优化细节](mgmd-linux/docs/MGMD-4K-PROGRESS.md#当前主分支的优化) · [三段同条件对照](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md#三段同条件对照) · [Windows 原生播放器与 ROS 展示](mgmd-linux/README-showcase.md)
+
+## ROS 与离线复现
+
+以下内容介绍 ROS 三节点演示、摄像头接入和离线论文复现。ROS 演示通过话题传递图像与检测结果，可使用 rqt 调试或录制视频。
+
+<details>
+<summary>ROS 三节点流程与仓库目录</summary>
+
 
 ```text
 视频文件 / 摄像头
@@ -46,11 +93,17 @@ ROS 检测使用 Python 3.8 和 ONNX Runtime，直接在检测节点内调用算
 | `tracking/` | 历史工程与第三方代码，非当前主开发入口 |
 | `deliverables/` | 单独分发的演示视频交付包 |
 
+</details>
+
 ## 环境与外部资产
+
+<details>
+<summary>ROS 与离线环境、数据路径及构建命令</summary>
+
 
 已验证环境为 Ubuntu 20.04、ROS1 Noetic、NVIDIA RTX 3050 Laptop GPU。ROS 使用 `.venv38`（Python 3.8、PyTorch 2.4.0、ONNX Runtime GPU 1.19.2）；离线使用 `.venv`（Python 3.11、PyTorch 2.5.1）。FFmpeg 用于视频编码，`rqt_image_view` 用于实时显示。
 
-**下文快速启动适用于当前已配置的电脑。** 仓库尚不是可直接在任意机器安装的发布包：数据集、模型权重、虚拟环境和编译产物需要另行准备，部分脚本仍含本机绝对路径。
+下文的 ROS 示例使用已配置工作站的路径。数据集、模型权重、虚拟环境和编译产物需要另行准备，部分脚本仍含本机绝对路径。
 
 | 资产 | 配置方式 / 当前位置 |
 |---|---|
@@ -71,7 +124,13 @@ catkin_make -DPYTHON_EXECUTABLE=/home/gaoduan/毕业设计/mgmd-linux/.venv38/bi
 
 需要重新导出模型时，使用准备好依赖和原始权重的离线环境执行 `scripts/export_onnx.py`；详细要求见 [SPEC-ROS §13–15](mgmd-linux/docs/SPEC-ROS.md)。
 
-## 快速启动：视频演示
+</details>
+
+## ROS 视频演示
+
+<details>
+<summary>使用 rqt 回放、录制与配置分辨率</summary>
+
 
 ```bash
 cd /home/gaoduan/毕业设计/mgmd-linux
@@ -129,7 +188,13 @@ rosrun rqt_image_view rqt_image_view /mav/debug_image
 
 **CUDA 环境脚本不能省略。** 即使设置 `device:=cuda`，动态库加载失败时仍可能退回 CPU。日志中应确认 `LAC provider=CUDAExecutionProvider` 和 `LAD provider=CUDAExecutionProvider`。
 
+</details>
+
 ## 电脑摄像头
+
+<details>
+<summary>摄像头接入与话题调试</summary>
+
 
 当前 `track.launch` 固定使用文件源，摄像头通过分别启动节点接入。每个新终端先执行：
 
@@ -168,6 +233,8 @@ rosrun rqt_image_view rqt_image_view /mav/debug_image
 
 已有 ROS 摄像头驱动可以直接发布到 `/camera/image_raw`，此时无需再运行 `video_source`。当前检测入口按紧密排列的三通道 **BGR8** 读取图像；其他编码、带行填充的图像或网络视频流需要适配。
 
+</details>
+
 ## 离线评测
 
 以下命令使用已有 `.venv`，按推荐配置评测单个视频：
@@ -184,9 +251,13 @@ source scripts/env_setup.sh
 
 离线脚本默认只评测实际处理的中心帧。与 ROS 比较时应统一标注帧范围，把未处理帧计入漏检；ROS 图像与检测结果用 `header.stamp` 对齐，不能直接用检测消息的 `header.seq` 作为原视频帧号。
 
-## 已有结果与限制
+## 历史 ROS 评测
 
-最近一次完整 ROS 测试覆盖固定 15 个测试视频、28,337 个标注帧，采用 **1080p、30 Hz 源输入、CUDA 检测、实时展示与 NVENC 录制**。全帧结果如下：
+<details>
+<summary>2026 年 11 月的三节点测试、降速对照与已知限制</summary>
+
+
+2026 年 11 月 8 日的 ROS 三节点测试覆盖固定 15 个测试视频、28,337 个标注帧，采用 **1080p、30 Hz 源输入、CUDA 检测、实时展示与 NVENC 录制**。全帧结果如下：
 
 | 对照 | P | R | F1 |
 |---|---:|---:|---:|
@@ -194,7 +265,7 @@ source scripts/env_setup.sh
 | 离线历史基线，统一全帧范围 | 0.8970 | 0.5407 | 0.6747 |
 | ROS 完整实时链路 | 0.8349 | 0.1083 | 0.1917 |
 
-ROS 实际处理 5,983 帧，覆盖率 21.11%，大量未处理帧被计为漏检；当前负载下不能逐帧处理 30 Hz 输入。离线使用已有冻结结果，不是本次重跑；论文与工程的实验条件存在偏差。完整逐视频、分场景统计见 [全测试集报告](mgmd-linux/outputs/tables/ros_testset_30hz_20261108.md)。
+ROS 实际处理 5,983 帧，覆盖率 21.11%，大量未处理帧被计为漏检；当时的负载下不能逐帧处理 30 Hz 输入。离线使用已有冻结结果，不是本次重跑；论文与工程的实验条件存在偏差。完整逐视频、分场景统计见 [全测试集报告](mgmd-linux/outputs/tables/ros_testset_30hz_20261108.md)。
 
 补充的 [phantom70 降速对照](mgmd-linux/outputs/tables/ros_nodrop_phantom70_20261108.md) 中，相同预热协议下，2 Hz 完整处理 1347/1347 个中心帧，P=0.9574、R=0.7005、F1=0.8091；与独立同模型同参数离线的逐帧 TP/FP/FN 完全一致，仍保留少量 1 像素级框与置信度差异。30 Hz 对照仅处理 276 个中心帧，F1=0.2348。这支持本视频的主要问题来自实时负载与漏处理，结论不外推到整个测试集。
 
@@ -235,7 +306,7 @@ rosrun rqt_image_view rqt_image_view /mav/debug_image
 - HUD 中 FPS 表示最近检测结果发布频率，不是源视频帧率或单帧推理耗时的倒数。
 - 展示会把最近一次检测叠加到当前图像，跳帧时框可能滞后；画面不等于严格逐帧对齐结果。
 - 展示、复制、编码和 CPU 上的 MFE 均会消耗资源；NVENC 已启用不代表整条链路都在 GPU 上执行。
-- 性能优化候选已登记于 [SPEC-ROS §29](mgmd-linux/docs/SPEC-ROS.md)，当前决定为暂不实施。
+</details>
 
 ## 检查与交付
 
@@ -253,7 +324,5 @@ bash scripts/pack_deliverables.sh
 # 全量 ROS 测试的独立交付包（视频、检测、时间戳映射、日志）
 bash scripts/pack_deliverables.sh --ros-testset outputs/logs/ros_testset_30hz_20261108_v2
 ```
-
-演示视频不进入 Git，交付包位于仓库根目录的 `deliverables/`；结果表格与摘要 JSON 入库。代码或 SPEC 更新需要提交，ROS 代码与对应 SPEC 更新放在同一提交中。后续修改完成相应检查和提交后，还必须推送到 `origin` 的对应分支（当前主线 `master`），并核对远程与本地提交一致；远程仓库为 `git@github.com:valuelesser/MGMD-ROS.git`。
 
 需求背景见 [PRD](paper/prd_mgmd_reproduction.md)，阶段一详见 [SPEC](mgmd-linux/docs/SPEC.md)，ROS 的实际实现、偏差和当前状态以 [SPEC-ROS](mgmd-linux/docs/SPEC-ROS.md) 为准。

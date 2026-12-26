@@ -43,8 +43,8 @@ docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$stage/mgmd-
 $hd = "$stage/project/scripts/experiments/hd_native"
 $uhd = "$stage/project/scripts/experiments/mfe_4k"
 # 单段展示，两条命令依次运行
-docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$hd/run.sh" $stage phantom70
-docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$uhd/run_4k.sh" $stage 70
+.\preview.ps1 1080p phantom70 -Stage $stage
+.\preview.ps1 4K phantom70 -Stage $stage
 
 # 1080p 全部 15 段
 docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$hd/run.sh" $stage

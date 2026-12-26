@@ -19,7 +19,11 @@
 在仓库根目录打开 PowerShell。使用已配置的 Docker Desktop、WSLg、ROS Noetic、CUDA 12.1 和 TensorRT 10.7。需要已有容器、挂载的视频及标注、GPU 运行库和引擎。`$assets` 指向本机已构建的运行目录，脚本从中复用依赖并重新编译预览模块。环境细节见 [4K 部署说明](mgmd-linux/docs/MGMD-4K-PROGRESS.md#在当前工作站部署)。
 
 ```powershell
-docker start mgmd-ros-display mgmd-ros
+# 显示容器共享主容器的网络，需按顺序启动
+docker start mgmd-ros
+if ($LASTEXITCODE) { throw 'mgmd-ros failed to start' }
+docker start mgmd-ros-display
+if ($LASTEXITCODE) { throw 'mgmd-ros-display failed to start' }
 $assets = '/tmp/mgmd-4k-master-20261218'
 $stage = docker exec -u valuelesser mgmd-ros mktemp -d /home/valuelesser/mgmd-release.XXXXXX
 $archive = Join-Path $env:TEMP 'mgmd-v2.4.41.tar'
@@ -32,6 +36,8 @@ docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$stage/mgmd-
 使用源码 ZIP 时，在解压后的项目根目录用 `tar -cf $archive mgmd-linux tracking/data_derived/gt/D4_cam3.csv` 替换上面的 `git archive` 命令。确认最后输出 `Ready` 后，在同一 PowerShell 窗口继续。
 
 ## 回放与评分
+
+重新打开 PowerShell 时，先按上面的顺序启动两个容器，再将部署时输出的 `Ready` 目录赋给 `$stage`，然后执行下面的命令。
 
 ```powershell
 $hd = "$stage/project/scripts/experiments/hd_native"

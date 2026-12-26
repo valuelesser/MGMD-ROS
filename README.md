@@ -2,9 +2,9 @@
 
 本项目复现论文 *Motion-Guided Small MAV Detection in Complex and Non-Planar Scenes*（arXiv:2410.10527v1），并将检测链路接入 ROS1 Noetic，支持本地视频回放和电脑摄像头实时输入。
 
-当前可交付版本与归档校验见 [DELIVERY.md](DELIVERY.md)。
+**最终交付版 `ros-video-v2.4.41`** 支持 1080p 和 4K 原分辨率检测，默认开启 NVENC 异步预览。见 [部署、演示与评分命令](DELIVERY.md)、[1080p 十五段结果](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md) 和 [4K 六段结果及主分支优化](mgmd-linux/docs/MGMD-4K-PROGRESS.md)。
 
-**1080p GPU 展示版**支持一条命令打开 Windows 原生预览，也可以用 ROS 启动 rqt。LAC、LAD、双流和已确认轨迹复用均可切换。启动命令、优化说明与实测数据见 [GPU 展示版 README](mgmd-linux/README-showcase.md)。
+**另一个入口为 1080p ROS 展示版**，支持一条命令打开 Windows 原生预览，也可以用 ROS 启动 rqt。LAC、LAD、双流和已确认轨迹复用均可切换。启动命令、优化说明与实测数据见 [GPU 展示版 README](mgmd-linux/README-showcase.md)。
 
 当前开发工程位于 **`mgmd-linux/`**。项目包含离线论文复现和 ROS 实时系统两个阶段；现阶段聚焦图像上的无人机检测与跟踪，不包含飞行控制。
 

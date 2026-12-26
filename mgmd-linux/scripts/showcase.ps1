@@ -1,4 +1,4 @@
-#requires -Version 7
+#requires -Version 5.1
 # Launch the Docker ROS demo and its native Windows 1080p viewer together.
 [CmdletBinding(PositionalBinding=$false)]
 param(
@@ -6,6 +6,7 @@ param(
     [Parameter(Position=0,ValueFromRemainingArguments)][string[]] $LaunchArgs
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/windows_process_arguments.ps1"
 $null = Get-Command ffplay.exe
 $docker = (Get-Command docker.exe).Source
 $pidFile = '/tmp/mgmd-showcase-' + [guid]::NewGuid().ToString('N') + '.pid'
@@ -24,11 +25,9 @@ exec roslaunch -p "$1" --pid "$2" mav_tracker_nodes showcase.launch rqt:=false "
 '@
 $start = [Diagnostics.ProcessStartInfo]::new($docker)
 $start.UseShellExecute = $false
-foreach ($item in (@('exec','-u','valuelesser','-e',"ROS_MASTER_URI=http://127.0.0.1:$MasterPort",
+Set-MgmdProcessArguments $start (@('exec','-u','valuelesser','-e',"ROS_MASTER_URI=http://127.0.0.1:$MasterPort",
         '-e','ROS_IP=127.0.0.1','mgmd-ros','bash','-c',$entry.Replace("`r",''),'showcase',
-        "$MasterPort",$pidFile) + $LaunchArgs)) {
-    if ($null -ne $item) { $start.ArgumentList.Add($item) }
-}
+        "$MasterPort",$pidFile) + @($LaunchArgs | Where-Object { $null -ne $_ }))
 $playback = [Diagnostics.Process]::Start($start)
 try {
     & "$PSScriptRoot/preview_ros_native.ps1" -MasterPort $MasterPort -FrameRate $frameRate -PlaybackProcess $playback

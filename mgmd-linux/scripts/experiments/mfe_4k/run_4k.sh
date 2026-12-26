@@ -66,13 +66,6 @@ for clip in "${clips[@]}"; do
     stem="$root/logs/$label"
     if (( preview )); then
         preview_start "$experiment/preview" "$root" "$stem" 1280 720
-    fifo_dir=$(mktemp -d "$root/.preview.XXXXXX")
-        fifo="$fifo_dir/preview.fifo"
-        mkfifo "$fifo"
-        export MGMD_NVENC_PREVIEW_FIFO="$fifo" MGMD_NVENC_PREVIEW_TIMINGS="$stem-encode.json"
-        /usr/bin/python3 "$experiment/preview/viewer.py" "$fifo" "$stem-viewer.json" auto-close \
-            > "$stem-viewer.log" 2>&1 &
-        viewer=$!
     fi
     echo "Running $label"
     bash "$trt/run_lad_trt.sh" "$root" "$project" "$video" trt live "$label"

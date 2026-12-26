@@ -1,0 +1,87 @@
+{
+  "code_review": "master b8e8906 with release preview cleanup, staged Git export",
+  "date": "2026-12-26",
+  "purpose": "Cold deployment smoke test, separate from the published benchmark runs",
+  "runs": {
+    "phantom70": {
+      "source": "phantom70",
+      "source_frames": 1349,
+      "source_fps": 29.97002997002997,
+      "encoded_size": [
+        1920,
+        1080
+      ],
+      "displayed_size": [
+        1920,
+        1080
+      ],
+      "detector_fps": 29.91775950211158,
+      "detector_windows": 1346,
+      "detector_skipped": 1,
+      "frames_encoded": 1346,
+      "frames_decoded": 1346,
+      "frames_painted": 1346,
+      "preview_waiting_replaced": 1,
+      "encode_fps": 29.95874932028012,
+      "paint_fps": 29.964593271829827,
+      "source_to_encoded_ms": {
+        "p50": 52.29711466665776,
+        "p95": 58.44000008333694
+      },
+      "source_to_paint_ms": {
+        "p50": 67.71742,
+        "p95": 74.71518075
+      },
+      "receive_to_paint_ms": {
+        "p50": 15.54626,
+        "p95": 18.04147875
+      },
+      "paint_after_detection_s": 0.021143294000012247
+    },
+    "phantom70-live": {
+      "source": "phantom70",
+      "source_frames": 1349,
+      "source_fps": 29.97002997002997,
+      "encoded_size": [
+        3840,
+        2160
+      ],
+      "displayed_size": [
+        1280,
+        720
+      ],
+      "detector_fps": 29.892210245582845,
+      "detector_windows": 1345,
+      "detector_skipped": 2,
+      "frames_encoded": 1344,
+      "frames_decoded": 1344,
+      "frames_painted": 1344,
+      "preview_waiting_replaced": 3,
+      "encode_fps": 29.937076054522134,
+      "paint_fps": 29.973467825072937,
+      "source_to_encoded_ms": {
+        "p50": 62.93040350001888,
+        "p95": 74.57780094999009
+      },
+      "source_to_paint_ms": {
+        "p50": 87.7405115,
+        "p95": 106.47210589999999
+      },
+      "receive_to_paint_ms": {
+        "p50": 24.486841499999997,
+        "p95": 33.5290427
+      },
+      "paint_after_detection_s": 0.03184733099999448
+    }
+  },
+  "hd_timeline": {
+    "tp": 987,
+    "fp": 132,
+    "fn": 362,
+    "precision": 0.8820375335120644,
+    "recall": 0.7316530763528539,
+    "f1": 0.7998379254457051
+  },
+  "remaining_preview_directories": 0,
+  "remaining_viewers": 0
+}

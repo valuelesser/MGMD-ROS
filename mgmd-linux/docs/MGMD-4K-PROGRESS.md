@@ -48,21 +48,7 @@ P/R/F1 以 XML 标注为准，按源帧做 IoU ≥ 0.50 的最大数量一对一
 
 ## 在当前工作站部署
 
-本次测试的容器目录为 `/tmp/mgmd-4k-master-20261218`。在同一台机器上继续演示，可将 `$stage` 设为该目录并直接运行下一节的命令。
-
-重新部署时，在 Windows PowerShell 中进入项目的 `mgmd-all-in-gpu` 仓库。需要 Docker Desktop、已有的 `mgmd-ros` 和 `mgmd-ros-display` 容器，以及共享 NVENC 预览实验环境里的模型、TensorRT 引擎和 CUDA 库。下面从 Git 提取本次代码，用实验环境的运行依赖创建一个独立目录。
-
-```powershell
-docker desktop start
-docker start mgmd-ros mgmd-ros-display
-$stage = '/tmp/mgmd-4k-demo'
-$archive = Join-Path ([IO.Path]::GetTempPath()) ('mgmd-4k-' + [guid]::NewGuid() + '.tar')
-git -c core.autocrlf=false archive --format=tar --output=$archive HEAD:mgmd-linux scripts/experiments ros1_ws/src/mav_tracker/mav_tracker_nodes/scripts/cuda_pipeline_node.py
-docker cp $archive "mgmd-ros:${stage}.tar"
-docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash -lc 'set -e; live=/tmp/mgmd-live-nvenc-c9fa3e5; mkdir "$1"; cp -a "$live/project" "$1/project"; for x in packages engines crop.so edge.so motion.so score.so sparse.so; do cp -a "$live/$x" "$1/"; done; tar xf "$1.tar" -C "$1/project"' prepare $stage
-docker exec mgmd-ros bash -lc 'install -d -m 755 "$1/include/ffnvcodec"; install -m 644 /tmp/mgmd-g0-ffmpeg.eD5BZg/prefix/include/ffnvcodec/nvEncodeAPI.h "$1/include/ffnvcodec/"' prepare $stage
-docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash -lc 'NV_CODEC_INCLUDE="$1/include" bash "$1/project/scripts/experiments/mfe_4k/preview/build_native.sh"' build $stage
-```
+按 [交付版部署步骤](../../DELIVERY.md#在当前工作站部署) 创建独立目录并保留变量 $stage。部署脚本已链接 Cam3 标签。
 
 如果需重建 TensorRT、CUDA 或 OpenCV 依赖，沿用 [TensorRT 复现步骤](SPEC-ROS.md#82-五段-4k-视频的优化对照) 和 [MFE 实验环境](SPEC-MFE-4K-CUDA.md#2-复现)。本机测试使用 WSL2、ROS Noetic、CUDA 12.1、TensorRT 10.7、WSLg 和 RTX 3050 Laptop GPU。NVENC 原生模块需要 CUDA Driver 头文件及库、`nvEncodeAPI.h`、FFmpeg 开发库和 Qt 查看器依赖。
 
@@ -82,7 +68,6 @@ docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash -lc 'set -e; 
 docker cp "mgmd-ros:$stage/summary.json" ./mgmd-4k-summary.json
 
 # 单独按 MvDT 中心点标签评分
-docker cp tracking/data_derived/gt/D4_cam3.csv "mgmd-ros:$stage/D4_cam3.csv"
 docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash -lc 'set -e; python3 "$1/project/scripts/experiments/mfe_4k/score_cam3_preview.py" "$1/logs" "$1/D4_cam3.csv" > "$1/cam3-summary.json"' score $stage
 docker cp "mgmd-ros:$stage/cam3-summary.json" ./mgmd-4k-cam3-summary.json
 

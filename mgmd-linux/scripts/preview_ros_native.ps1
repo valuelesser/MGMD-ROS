@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/windows_process_arguments.ps1"
 $ffplay = (Get-Command ffplay.exe).Source
 $docker = (Get-Command docker.exe).Source
 $subscriber = @'
@@ -35,19 +36,15 @@ $sourceInfo.CreateNoWindow = $true
 $sourceInfo.RedirectStandardInput = $true
 $sourceInfo.RedirectStandardOutput = $true
 $subscriberToken = 'mgmd-preview-' + [guid]::NewGuid().ToString('N')
-foreach ($arg in @('exec','-i','-u','valuelesser','-e',"ROS_MASTER_URI=http://127.0.0.1:$MasterPort",
-        $Container,'bash','-lc','source /opt/ros/noetic/setup.bash; exec python3 -u - "$0"',$subscriberToken)) {
-    $sourceInfo.ArgumentList.Add($arg)
-}
+Set-MgmdProcessArguments $sourceInfo @('exec','-i','-u','valuelesser','-e',"ROS_MASTER_URI=http://127.0.0.1:$MasterPort",
+        $Container,'bash','-lc','source /opt/ros/noetic/setup.bash; exec python3 -u - "$0"',$subscriberToken)
 $playerInfo = [Diagnostics.ProcessStartInfo]::new($ffplay)
 $playerInfo.UseShellExecute = $false
 $playerInfo.RedirectStandardInput = $true
-foreach ($arg in @('-loglevel','warning','-fflags','nobuffer','-framedrop',
+Set-MgmdProcessArguments $playerInfo @('-loglevel','warning','-fflags','nobuffer','-framedrop',
         '-f','rawvideo','-pixel_format','bgr24','-video_size','1920x1080',
         '-framerate',$FrameRate,'-x','1920','-y','1080','-autoexit',
-        '-window_title','MGMD ROS 1080p native preview','-i','-')) {
-    $playerInfo.ArgumentList.Add($arg)
-}
+        '-window_title','MGMD ROS 1080p native preview','-i','-')
 
 $source = [Diagnostics.Process]::Start($sourceInfo)
 $player = $null

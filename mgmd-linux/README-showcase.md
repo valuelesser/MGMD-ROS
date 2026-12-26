@@ -1,5 +1,7 @@
 # MGMD GPU 展示版
 
+> 1080p 和 4K 共用的 NVENC 异步预览及全片评分见 [交付说明](../DELIVERY.md#回放与评分)。下文介绍 Windows 原生播放器和 ROS 展示入口。
+
 默认单流回放 `phantom30.mp4`。ROS 发布带轨迹 ID 的检测框和原尺寸 1920×1080 BGR 图像，HUD 显示实际处理 FPS、跳过窗口数、各阶段均值及 MFE 分项。默认开启 LAC、LAD 和三帧确认后的模型跳过。MFE 默认开启 RANSAC CUDA Graph、融合灰度、二值形态学及融合 warp、差分和阈值，GPU 常驻 LAD 默认开启单候选 CUDA Graph。
 
 ## Windows 一键展示

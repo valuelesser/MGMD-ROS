@@ -1,8 +1,8 @@
 # MGMD 小型无人机检测与跟踪
 
-本项目复现论文 *Motion-Guided Small MAV Detection in Complex and Non-Planar Scenes*（arXiv:2410.10527v1），利用连续视频帧中的相对运动发现小型无人机，再通过轨迹过滤和局部检测确定目标位置。项目支持 **1080p 和 4K 原分辨率 GPU 检测**、ROS1 摄像头输入及离线评测。
+本项目复现论文 *Motion-Guided Small MAV Detection in Complex and Non-Planar Scenes*（arXiv:2410.10527v1），利用连续视频帧中的相对运动发现小型无人机，再通过轨迹过滤和局部检测确定目标位置。项目支持 **1080p 和 4K 原分辨率 GPU 检测**、ROS1 视频回放及离线评测。
 
-[交付版 ros-video-v2.4.41](DELIVERY.md) · [运行演示](#运行演示) · [1080p 逐段结果](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md) · [4K 逐段结果](mgmd-linux/docs/MGMD-4K-PROGRESS.md) · [摄像头接入](#电脑摄像头)
+[交付版 ros-video-v2.4.41](DELIVERY.md) · [运行演示](#运行演示) · [1080p 逐段结果](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md) · [4K 逐段结果](mgmd-linux/docs/MGMD-4K-PROGRESS.md)
 
 ## 全片实测
 
@@ -51,14 +51,14 @@ docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$uhd/run_4k.
 
 ## ROS 与离线复现
 
-以下内容介绍 ROS 三节点演示、摄像头接入和离线论文复现。ROS 演示通过话题传递图像与检测结果，可使用 rqt 调试或录制视频。
+以下内容介绍 ROS 三节点演示和离线论文复现。ROS 演示通过话题传递图像与检测结果，可使用 rqt 调试或录制视频。
 
 <details>
 <summary>ROS 三节点流程与仓库目录</summary>
 
 
 ```text
-视频文件 / 摄像头
+视频文件
         ↓
 video_source → /camera/image_raw
         ↓
@@ -190,51 +190,6 @@ rosrun rqt_image_view rqt_image_view /mav/debug_image
 
 </details>
 
-## 电脑摄像头
-
-<details>
-<summary>摄像头接入与话题调试</summary>
-
-
-当前 `track.launch` 固定使用文件源，摄像头通过分别启动节点接入。每个新终端先执行：
-
-```bash
-cd /home/gaoduan/毕业设计/mgmd-linux
-source /opt/ros/noetic/setup.bash
-source ros1_ws/devel/setup.bash
-source scripts/env_setup_ros38.sh
-export PYTHONUNBUFFERED=1
-```
-
-依次在不同终端运行，检测节点就绪后再启动摄像头：
-
-```bash
-# 终端 1
-roscore
-
-# 终端 2
-rosrun mav_tracker_nodes detector_node.py _device:=cuda
-
-# 终端 3：空输出路径表示只预览、不录制
-rosparam set /visualize_node/out "''"
-rosrun mav_tracker_nodes visualize_node.py _fps:=15
-
-# 终端 4：摄像头编号 0
-rosrun mav_tracker_nodes video_source.py \
-  _source:=camera _device:=0 _rate:=15 _width:=640 _height:=480
-
-# 终端 5
-rosrun rqt_image_view rqt_image_view /mav/debug_image
-```
-
-摄像头的 `_device:=0` 是设备编号，检测节点的 `_device:=cuda` 是推理设备。`width/height` 是输出缩放尺寸，并不设置摄像头硬件采集模式。停止时在各终端按 Ctrl+C；后续需要录制时，重新设置 `/visualize_node/out` 为具体文件路径后再启动展示节点。
-
-2026-11-08 已验证本机 `/dev/video0` 能读取 640×480 图像，窗口正常，LAC/LAD 均使用 CUDA，检测消息输出约 15 Hz；当时没有合适的无人机目标，**未验证真实摄像头下的识别准确率**。
-
-已有 ROS 摄像头驱动可以直接发布到 `/camera/image_raw`，此时无需再运行 `video_source`。当前检测入口按紧密排列的三通道 **BGR8** 读取图像；其他编码、带行填充的图像或网络视频流需要适配。
-
-</details>
-
 ## 离线评测
 
 以下命令使用已有 `.venv`，按推荐配置评测单个视频：
@@ -251,68 +206,11 @@ source scripts/env_setup.sh
 
 离线脚本默认只评测实际处理的中心帧。与 ROS 比较时应统一标注帧范围，把未处理帧计入漏检；ROS 图像与检测结果用 `header.stamp` 对齐，不能直接用检测消息的 `header.seq` 作为原视频帧号。
 
-## 历史 ROS 评测
-
-<details>
-<summary>2026 年 11 月的三节点测试、降速对照与已知限制</summary>
-
-
-2026 年 11 月 8 日的 ROS 三节点测试覆盖固定 15 个测试视频、28,337 个标注帧，采用 **1080p、30 Hz 源输入、CUDA 检测、实时展示与 NVENC 录制**。全帧结果如下：
-
-| 对照 | P | R | F1 |
-|---|---:|---:|---:|
-| 论文 Table 1 报告值 | 0.8400 | 0.5900 | 0.6900 |
-| 离线历史基线，统一全帧范围 | 0.8970 | 0.5407 | 0.6747 |
-| ROS 完整实时链路 | 0.8349 | 0.1083 | 0.1917 |
-
-ROS 实际处理 5,983 帧，覆盖率 21.11%，大量未处理帧被计为漏检；当时的负载下不能逐帧处理 30 Hz 输入。离线使用已有冻结结果，不是本次重跑；论文与工程的实验条件存在偏差。完整逐视频、分场景统计见 [全测试集报告](mgmd-linux/outputs/tables/ros_testset_30hz_20261108.md)。
-
-补充的 [phantom70 降速对照](mgmd-linux/outputs/tables/ros_nodrop_phantom70_20261108.md) 中，相同预热协议下，2 Hz 完整处理 1347/1347 个中心帧，P=0.9574、R=0.7005、F1=0.8091；与独立同模型同参数离线的逐帧 TP/FP/FN 完全一致，仍保留少量 1 像素级框与置信度差异。30 Hz 对照仅处理 276 个中心帧，F1=0.2348。这支持本视频的主要问题来自实时负载与漏处理，结论不外推到整个测试集。
-
-```bash
-# 加载 ROS/CUDA 环境，启动 roscore 和实时窗口后执行；新目录用于新一轮实验
-"$PY38" scripts/compare_ros_nodrop.py --rate 2 --out outputs/logs/nodrop_new
-"$PY38" scripts/compare_ros_nodrop.py --rate 30 --allow-drops \
-  --offline-reference outputs/logs/nodrop_new --out outputs/logs/control_new
-```
-
-全量 ROS 评测入口如下。先在各终端加载上述 ROS/CUDA 环境，再分别运行；使用新的输出目录，并确保没有其他检测/视频源/展示节点占用同名话题。
-
-```bash
-# 终端 1
-roscore
-# 终端 2
-rosrun rqt_image_view rqt_image_view /mav/debug_image
-# 终端 3，工作目录为 mgmd-linux
-"$PY38" scripts/run_ros_testset.py --rate 30 --out outputs/logs/ros_testset_30hz_new
-```
-
-脚本支持相同配置和源码版本的已完成视频断点续跑；每视频保留真实链路丢帧，按全部 GT 计分，并核查实际 CUDA、编码日志与检测时间戳对齐。
-
-阶段一主结果为 P=0.897、R=0.541、F1=0.675、AP=0.524。它是 [SPEC §10.12](mgmd-linux/docs/SPEC.md) 记录的历史冻结口径，具体偏差和后续对齐修复见 §10.13，并非当前 ROS 版本的准确率承诺。
-
-`phantom70` 的全 1349 帧对照如下，ROS 源均为 6 Hz、1920×1080，模型实际使用 CUDA：
-
-| 配置 | 产生检测消息的帧数 | P | R | F1 |
-|---|---:|---:|---:|---:|
-| 离线历史结果，统一全帧口径 | 1347 个处理帧 | 0.9691 | 0.6731 | 0.7944 |
-| ROS 新关联，无展示 | 1155 | 0.9557 | 0.5923 | 0.7314 |
-| ROS 新关联，实时展示与写盘 | 963 | 0.9554 | 0.4759 | 0.6353 |
-
-以上为特定视频与运行负载下的实测，不代表整个测试集。详细条件见 [帧率诊断表](mgmd-linux/outputs/tables/ros_phantom70_display_fps_20261106.md)。
-
-- 运动差分方法对相对背景静止的目标较弱；模型面向无人机，普通物体未必会被识别。
-- 高速运动、输入覆盖丢帧和候选中断会影响召回及 ID 保持。扩大关联范围仍属工程扩展，可能增加误关联。
-- HUD 中 FPS 表示最近检测结果发布频率，不是源视频帧率或单帧推理耗时的倒数。
-- 展示会把最近一次检测叠加到当前图像，跳帧时框可能滞后；画面不等于严格逐帧对齐结果。
-- 展示、复制、编码和 CPU 上的 MFE 均会消耗资源；NVENC 已启用不代表整条链路都在 GPU 上执行。
-</details>
-
 ## 检查与交付
 
 ```bash
 cd /home/gaoduan/毕业设计/mgmd-linux
-# 定向逻辑测试，不代替摄像头或 GPU 全链路验收
+# 运行轨迹与帧窗口测试
 .venv/bin/python -m pytest tests/test_tf_fast_gap.py tests/test_ros_frame_window.py tests/test_tf.py -q
 
 # 加载 ROS 环境后查看话题
@@ -321,8 +219,6 @@ rostopic hz /mav/detections
 
 # 打包演示视频
 bash scripts/pack_deliverables.sh
-# 全量 ROS 测试的独立交付包（视频、检测、时间戳映射、日志）
-bash scripts/pack_deliverables.sh --ros-testset outputs/logs/ros_testset_30hz_20261108_v2
 ```
 
 需求背景见 [PRD](paper/prd_mgmd_reproduction.md)，阶段一详见 [SPEC](mgmd-linux/docs/SPEC.md)，ROS 的实际实现、偏差和当前状态以 [SPEC-ROS](mgmd-linux/docs/SPEC-ROS.md) 为准。

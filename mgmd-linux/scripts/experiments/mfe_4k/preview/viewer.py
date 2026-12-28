@@ -8,7 +8,7 @@ from threading import Lock, Thread
 from time import perf_counter_ns
 
 from PyQt5.QtCore import QRect, Qt, QTimer
-from PyQt5.QtGui import QImage, QPainter
+from PyQt5.QtGui import QCursor, QImage, QPainter
 from PyQt5.QtWidgets import QApplication, QWidget
 
 width, height = map(int, sys.argv[4:6]) if len(sys.argv) == 6 else (3840, 2160)
@@ -29,10 +29,7 @@ class Viewer(QWidget):
         self.close_at_end = close_at_end
         self.setWindowTitle(f"MGMD Live Async Preview | NVENC | {width}x{height}")
         self.painted_size = None
-        available = QApplication.primaryScreen().availableGeometry()
-        scale = min(1.0, 0.90 * available.width() / width, 0.90 * available.height() / height)
-        self.resize(round(width * scale), round(height * scale))
-        self.move(available.center() - self.rect().center())
+        self.started = False
         self.setAttribute(Qt.WA_OpaquePaintEvent)
         self.guard = Lock()
         self.mailbox = self.current = None
@@ -102,6 +99,23 @@ class Viewer(QWidget):
             native.viewer_close(decoder)
             self.finished = True
 
+    def show_preview(self):
+        screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
+        area = screen.availableGeometry()
+        scale = min(1.0, 1920 / width, area.width() * 2 / (3 * width),
+                    area.height() * 2 / (3 * height))
+        self.resize(round(width * scale), round(height * scale))
+        self.move(area.center() - self.rect().center())
+        self.showNormal()
+        # WSLg creates the Windows-side surface asynchronously after mapping.
+        QTimer.singleShot(400, self.activate_preview)
+
+    def activate_preview(self):
+        if self.isMinimized():
+            self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
     def take_frame(self):
         with self.guard:
             message, self.mailbox = self.mailbox, None
@@ -109,9 +123,12 @@ class Viewer(QWidget):
                 self.current = message
             finished = self.finished
         if message:
+            if not self.started:
+                self.started = True
+                self.show_preview()
             self.dirty = True
             self.update()
-        if finished and not message and not self.dirty:
+        if finished and not message and (not self.dirty or self.isMinimized()):
             self.timer.stop()
             self.save()
             if self.close_at_end or self.error:
@@ -157,7 +174,6 @@ app = QApplication(sys.argv)
 viewer = Viewer(sys.argv[1], sys.argv[2], len(sys.argv) > 3)
 signal.signal(signal.SIGINT, lambda *_: app.quit())
 signal.signal(signal.SIGTERM, lambda *_: app.quit())
-viewer.show()
 app.exec_()
 viewer.save()
 sys.exit(bool(viewer.error))

@@ -88,6 +88,14 @@ def preview_image(frame, boxes):
     return image
 
 
+def detection_hud(recent, started, now):
+    """Count completed detections in the last second, including empty results."""
+    if now - started < 1.0:
+        return "Detect FPS: --"
+    completed = sum(timestamp > now - 1.0 for timestamp, _, _ in recent)
+    return f"Detect FPS: {completed}"
+
+
 def hud_lines(playback, processed, skipped, recent, now):
     fps = (len(recent) - 1) / max(now - recent[0][0], 1e-6)
     stage = [mean(samples) for samples in zip(*(row[1] for row in recent))]
@@ -297,7 +305,8 @@ def main():
             source_due = started + offset
             if job is SKIPPED_WINDOW:
                 if shared:
-                    shared.submit(center, [], [f"{playback} Frame {center.seq + 1} No detection"],
+                    fps_text = detection_hud(recent, started, begin)
+                    shared.submit(center, [], [f"{fps_text}   {playback} Frame {center.seq + 1} No detection"],
                                   source_due)
                     continue
                 if worker:
@@ -375,7 +384,8 @@ def main():
                 sources, candidates, *stage_ms, track_ids=track_ids))
             detection_published = time.perf_counter()
             if shared:
-                shared.submit(center, data, [f"{playback} Frame {center.seq + 1} Targets {len(data)}"],
+                fps_text = detection_hud(recent, started, detection_published)
+                shared.submit(center, data, [f"{fps_text}   {playback} Frame {center.seq + 1} Targets {len(data)}"],
                               source_due)
             if terminal_detections and data:
                 rows = [

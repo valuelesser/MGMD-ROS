@@ -20,14 +20,14 @@ fi
 
 project="$root/project"
 experiment="$project/scripts/experiments/mfe_4k"
-trt="$project/scripts/experiments/lad_tensorrt"
-[[ -d $project && -d $root/packages && -d $root/engines ]]
+[[ -d $project ]]
 mkdir -p "$root/logs"
 exec 9>"$root/.replay.lock"
 flock -n 9 || { echo "A replay is already using $root" >&2; exit 1; }
-# The two experiment modules resolve their shared libraries beside their Python files.
-install -m 644 "$trt/bench_lad_trt.py" "$trt/multi_ops.py" "$experiment/mfe_experiment.py" "$root"
-export MULTI_VARIANT=tf MFE_CASE=score
+nodes="$project/ros1_ws/src/mav_tracker/mav_tracker_nodes"
+install -m 755 "$project/scripts/experiments/hd_native/capture.py" "$nodes/scripts/custom_capture.py"
+sed 's/type="cuda_pipeline_node.py"/type="custom_capture.py"/' "$nodes/launch/track_gpu.launch" > "$nodes/launch/custom_capture.launch"
+unset MGMD_HD_PROFILE MFE_CASE
 export ROS_LOG_DIR="$root/ros"
 export MGMD_GPU_LIBRARY_DIR="$project/lib"
 export MGMD_REPLAY_PORT="${MGMD_REPLAY_PORT:-11949}"
@@ -68,7 +68,15 @@ for clip in "${clips[@]}"; do
         preview_start "$experiment/preview" "$root" "$stem" "$video"
     fi
     echo "Running $label"
-    bash "$trt/run_lad_trt.sh" "$root" "$project" "$video" trt live "$label"
+    export MGMD_CAPTURE="$stem.json"
+    roslaunch -p "$MGMD_REPLAY_PORT" mav_tracker_nodes custom_capture.launch \
+        "video:=$video" "rate:=$MGMD_REPLAY_RATE" realtime:=true preview:=false rqt:=false \
+        profile_mfe:=false warmup_frames:=12 > "$stem.log" 2>&1
+    grep 'Custom CUDA FP32' "$stem.log"
+    grep 'GPU summary:' "$stem.log"
+    grep -q 'process has finished cleanly' "$stem.log"
+    test -s "$MGMD_CAPTURE"
+    if grep -q 'Traceback' "$stem.log"; then exit 1; fi
     if (( preview )); then
         preview_finish
         python3 "$experiment/preview/summary.py" "$stem" "$source" "$MGMD_REPLAY_RATE"

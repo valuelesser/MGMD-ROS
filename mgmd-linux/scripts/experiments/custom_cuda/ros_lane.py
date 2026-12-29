@@ -1,5 +1,6 @@
-"""Opt-in single-lane adapter for the existing ROS CUDA publisher."""
+"""Default single-lane inference for the ROS CUDA publisher."""
 import os
+from pathlib import Path
 from time import perf_counter
 
 import torch
@@ -21,12 +22,14 @@ class CustomLane:
         dimensions = {(1920, 1080): 15, (3840, 2160): 60}
         if (width, height) not in dimensions:
             raise ValueError("Custom CUDA supports native 1080p and 4K")
-        if os.getenv("MFE_CASE") != "score" or not (gray and morphology and warp_diff):
-            raise ValueError("Use the custom CUDA launcher with score MFE and fused motion libraries")
-        import mfe_experiment
-        mfe_experiment.install()
+        if not (gray and morphology and warp_diff):
+            raise ValueError("Custom CUDA requires fused gray and motion libraries")
+        os.environ["MGMD_MFE_LIBRARY_DIR"] = str(Path(library).resolve().parent)
+        from scripts.experiments.mfe_4k import mfe_experiment
+        mfe_experiment.install("score")
         cfg = MFEConfig().apply_recommended()
         cfg.min_area = dimensions[width, height]
+        print(f"Custom CUDA candidate_min_area={cfg.min_area}", flush=True)
         self.stream = torch.cuda.Stream()
         self.reuse_gray = reuse_gray
         with torch.cuda.stream(self.stream):

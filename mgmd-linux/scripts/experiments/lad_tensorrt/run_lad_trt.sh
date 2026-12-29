@@ -40,7 +40,7 @@ fi
 roslaunch -p "${MGMD_REPLAY_PORT:-11867}" mav_tracker_nodes bench_lad_trt.launch "video:=$video" \
     "tf_library:=$tf_library" \
     "limit:=$limit" "realtime:=$realtime" "rate:=${MGMD_REPLAY_RATE:-29.97002997002997}" \
-    compute_lanes:=1 lad_batch:=true lad_graph:=true resident_split_head:=true \
+    legacy_comparison:=true compute_lanes:=1 lad_batch:=true lad_graph:=true resident_split_head:=true \
     profile_mfe:=false warmup_frames:=12 preview:=false rqt:=false > "$log" 2>&1
 grep -E 'backend=|LAD TensorRT|GPU summary:|GPU stages' "$log"
 grep -q 'GPU summary:' "$log"

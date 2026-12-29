@@ -2,9 +2,11 @@
 
 本项目复现论文 *Motion-Guided Small MAV Detection in Complex and Non-Planar Scenes*（arXiv:2410.10527v1），利用连续视频帧中的相对运动发现小型无人机，再通过轨迹过滤和局部检测确定目标位置。项目支持 **1080p 和 4K 原分辨率 GPU 检测**、ROS1 视频回放及离线评测。
 
-[交付版 ros-video-v2.4.41](DELIVERY.md) · [运行演示](#运行演示) · [1080p 逐段结果](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md) · [4K 逐段结果](mgmd-linux/docs/MGMD-4K-PROGRESS.md)
+**主分支采用方案 C（自定义 CUDA FP32）。** 1080p、4K 和 ROS GPU 回放共用这一后端。设备端按有效数筛选候选，执行 LAC 和 LAD，并复用连续三帧确认的轨迹。CPU 仍负责加载权重、提交窗口、ROS 通信与预览控制。
 
-## 全片实测
+[部署与评分](DELIVERY.md) · [运行演示](#运行演示) · [方案 C 规格与 21 段离线对照](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#8-全测试集离线验证) · [默认入口实测](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#10-主分支默认方案)
+
+## 历史全片实测（TensorRT FP16）
 
 测试平台为 RTX 3050 Laptop GPU、WSL2、ROS Noetic、CUDA 12.1 和 TensorRT 10.7。各组均开启 NVENC 异步预览，使用单检测流。
 
@@ -45,7 +47,7 @@ ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` �
 
 1080p 提供 15 段 ARD-MAV 视频。4K 提供 `phantom08`、`phantom30`、`phantom58`、`phantom63`、`phantom70` 和 `cam3`。两种分辨率分别读取对应的源文件。
 
-本机默认运行目录为 `/home/valuelesser/mgmd-demo`。首次部署请按 [工作站部署步骤](DELIVERY.md#在当前工作站部署) 准备环境，在命令末尾加 `-Stage $stage` 指定部署目录。批量运行与导出 JSON 见 [全量回放与评分](DELIVERY.md#回放与评分)。
+本机默认运行目录为 `/home/valuelesser/mgmd-demo-cuda`。首次部署请按 [工作站部署步骤](DELIVERY.md#在当前工作站部署) 准备环境，在命令末尾加 `-Stage $stage` 指定部署目录。批量运行与导出 JSON 见 [全量回放与评分](DELIVERY.md#回放与评分)。
 
 
 ## GPU 检测流程
@@ -55,7 +57,7 @@ ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` �
 | 解码 | NVDEC 将视频解码到显存，检测与预览复用原始帧。 |
 | 运动前景提取（MFE） | 全分辨率 LK 配准后计算双向差分。CUDA 合并掩膜、执行形态学操作，并用 `score` 内核为 RANSAC 假设评分。 |
 | 轨迹过滤（TF） | 用运动轨迹筛选候选，关联前过滤无可用匹配的行。1080p 和 4K 的候选最小面积分别为 15 和 60 平方像素。 |
-| 局部分类与检测（LAC / LAD） | 在 GPU 上直接裁剪原图，使用 TensorRT FP16 分类和精修目标框。LAD 支持批处理和单候选 CUDA Graph。 |
+| 局部分类与检测（LAC / LAD） | 自编 CUDA FP32 在显存裁剪、分类和精修。LAD 每批两个候选，由 GPU 按剩余数量续批，确认状态保留在显存。 |
 | 异步预览 | GPU 叠加目标框和运行信息，NVENC 按原始分辨率编码 H.264。Qt 保留源尺寸图像，绘制时适配窗口。负载过高时优先显示最新帧，实际绘制 FPS 可能低于源帧率。 |
 
 [优化细节](mgmd-linux/docs/MGMD-4K-PROGRESS.md#当前主分支的优化) · [三段同条件对照](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md#三段同条件对照) · [Windows 原生播放器与 ROS 展示](mgmd-linux/README-showcase.md)

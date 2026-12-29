@@ -1,4 +1,4 @@
-"""Opt-in hooks for the single-lane TensorRT replay only."""
+"""Fused MFE for native-resolution CUDA and comparison backends."""
 import ctypes as C
 import os
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import torch
 from mgmd_onnx.cuda_mfe import CudaMfe
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(os.environ["MGMD_MFE_LIBRARY_DIR"]) if "MGMD_MFE_LIBRARY_DIR" in os.environ else Path(__file__).resolve().parent
 LEVELS = ("tf", "edge", "sparse", "pack", "dual", "score", "solve")
 P, I, F = C.c_void_p, C.c_int, C.c_float
 lib = C.CDLL(str(ROOT / "edge.so"))
@@ -61,8 +61,8 @@ def boxes(self, mask, stamp, level, debug=None):
     return result
 
 
-def install():
-    variant = os.getenv("MFE_CASE", "tf")
+def install(variant=None):
+    variant = variant or os.getenv("MFE_CASE", "tf")
     level = LEVELS.index(variant)
     print(f"MFE experiment={variant}", flush=True)
     if level:

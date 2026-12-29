@@ -1,12 +1,12 @@
 # 方案 C · 自定义 CUDA 推理和轨迹复用
 
-`spec_version: 0.2.0` · `SPEC-ROS: 2.4.46` · 2026-12-29 · `master` · 实验快照 `exp/custom-cuda-inference`（`c273d5f`）
+`spec_version: 0.3.0` · `SPEC-ROS: 2.4.47` · 2026-12-29 · `master` · 实验快照 `exp/custom-cuda-inference`（`c273d5f`）
 
-本分支验证 TF 输出留在显存时，GPU 能否根据有效数量和历史状态，完成分流、两个神经网络的前向计算、检测框选择和下一帧状态更新。提供独立离线对照和可选 ROS 接口。交付版仍使用 TensorRT。前序实验见 [GPU 常驻计算实验](SPEC-ALL-IN-GPU.md) 和 [ROS 规格 §36](SPEC-ROS.md#36-自定义-cuda-推理实验2026-12-29)。
+主分支的 1080p、4K 与 ROS GPU 回放默认使用方案 C。TF 数量、候选分流、LAC 和 LAD 推理、轨迹确认与复用留在显存。现行运行和验收见 §10，历史结果见 §7–9。相关记录见 [GPU 常驻计算实验](SPEC-ALL-IN-GPU.md) 和 [ROS 规格 §36](SPEC-ROS.md#36-自定义-cuda-推理实验2026-12-29)。
 
 ## 0. 维护与提交
 
-1. 遵循 [根目录 AGENTS.md](../../AGENTS.md) 和 [SPEC-ROS §0](SPEC-ROS.md)。本分支每轮功能变更递增本规格及阶段二版本，在本文 §6 和 SPEC-ROS §0.1、§8 追加日期、原因、影响的验收项和结论。偏差同步写入 SPEC-ROS §7。保留历史测量值，纯文档变更说明范围。阶段一代码、PRD 和默认回放保持冻结。
+1. 遵循 [根目录 AGENTS.md](../../AGENTS.md) 和 [SPEC-ROS §0](SPEC-ROS.md)。每轮功能变更递增本规格及阶段二版本，在本文 §6 和 SPEC-ROS §0.1、§8 追加日期、原因、影响的验收项和结论。偏差同步写入 SPEC-ROS §7。保留历史测量值，纯文档变更说明范围。阶段一代码和 PRD 保持冻结。切换默认后端须记录决策和对照结果。
 2. 在独立目录核对源码、依赖和模型，并记录运行命令、设备、输入范围、阈值、对照方法及失败项。每次改动至少跑受影响用例。改推理或复用逻辑时复测 §4 全片。未测项必须注明。诊断失败或对照差异如实归档，不得将实验通过等同于允许切换默认后端。
 3. 实现、两份规格和轻量测试摘要同一次提交。只显式暂存相关文件，检查 `git diff --check`、`git diff --cached --check` 和 `git diff --cached --name-status`。模型、引擎、动态库、视频、rosbag、原始日志及第三方依赖不入库。新增演示按主规格登记。
 4. 提交格式为 `ros: <变更> (SPEC-ROS §36)`，纯文档可加 `[doc-only]`。提交后执行 `git show --stat HEAD` 和 `git status -sb`。按 V9 推送当前分支至 origin，用 `git ls-remote origin refs/heads/<当前分支>` 对照 `git rev-parse HEAD`。报告哈希、测试、未提交内容与推送状态。禁止强推。
@@ -74,6 +74,7 @@ CUDA 事件剔除前两窗后，1494 窗 step 平均 14.80 ms、P95 34.18 ms。�
 |---|---|---|---|---|
 | 0.1.0 | 2026-12-29 | 548ab1b | 首次实现自编 CUDA 推理和显存确认状态，验证动态筛选能否脱离主机计数 | A1–A6，A5/A6 未通过，未切换默认后端 |
 | 0.2.0 | 2026-12-29 | 基于 548ab1b | 定位 LAC 边界差异，GPU 自主续批，调整卷积计算分块，增加跨片验证及 ROS 显式接入 | A1–A6、§7–9，保留 FP32 判定 |
+| 0.3.0 | 2026-12-29 | 基于 b95e563 | 按用户决定统一 GPU 回放后端，隔离旧对照，补齐评分与部署脚本 | §10、RD-15。保留原 A5/A6 结论 |
 
 ## 7. 定位、续批和卷积
 
@@ -111,7 +112,7 @@ CUDA 事件剔除前两窗后，1494 窗 step 平均 14.80 ms、P95 34.18 ms。�
 | 4K ARD-MAV | 8355 | 1837 | 75 | 4102 / 1245 / 4177 | 60.2084% | 60.2466% |
 | 4K Cam3 | 10931 | 191 | 50 | 4263 / 344 / 3010 | 71.7677% | 71.8337% |
 
-三组均未达到 F1 不下降的切换条件。离线评分没有实时跳窗，不能直接与默认预览的实播指标对比。
+三组均未达到 F1 不下降的原切换条件，后续采用方案 C 的决定见 RD-15。离线评分没有实时跳窗，不能直接与默认预览的实播指标对比。
 
 ## 9. ROS 接入
 
@@ -126,7 +127,7 @@ bash scripts/experiments/custom_cuda/run.sh ros video:=/tmp/mgmd-ard-30-phantom3
 bash scripts/experiments/custom_cuda/run.sh ros-test
 ```
 
-接口为 `track_gpu.launch` 的可选参数 `custom_cuda_library`。仅支持单流 parity、OpenCV NVDEC、驻留库、score MFE、两级模型和三帧确认。独立 LAD 图和批处理开关关闭。新适配器从显存 TF 计数进入引擎，预热结束重置 TF、灰度缓存和确认状态。为分开记录 LAC 与 LAD，ROS 模式在调度图前单独提交同一组 LAC 内核并记录 CUDA 事件。整个窗口仍由主机提交。结果包的保留位在发布前填入 MFE 候选数。
+0.2.0 接口为 `track_gpu.launch` 的可选参数 `custom_cuda_library`。仅支持单流 parity、OpenCV NVDEC、驻留库、score MFE、两级模型和三帧确认。独立 LAD 图和批处理开关关闭。新适配器从显存 TF 计数进入引擎，预热结束重置 TF、灰度缓存和确认状态。为分开记录 LAC 与 LAD，ROS 模式在调度图前单独提交同一组 LAC 内核并记录 CUDA 事件。整个窗口仍由主机提交。结果包的保留位在发布前填入 MFE 候选数。
 
 ROS 边界每处理窗口异步复制一次固定结果缓冲区（3073×7×8 = 172088 字节），在构建消息前等待该复制完成。主机解析有效行并通过 `/mav/detections` 发布 DetectionArray。未将这个等待或 ROS 通信计入 §7 的探针范围。此版本没有消除输出等待或将原有预览全部迁往 GPU。
 
@@ -146,4 +147,51 @@ ROS 边界每处理窗口异步复制一次固定结果缓冲区（3073×7×8 = 
 
 本轮未测试启用 GUI 或 NVENC 的新后端实播，未验证超过 24 个真实目标的场景及所有 3072 槽同时通过筛选的最坏时延，未对整条 ROS 链路作驱动级传输审计。
 
-2026-12-29，`master` 从 `f0aa49e` 快进至 `c273d5f`，保留实验分支及原始测试摘要。方案 C 仍需显式启用，默认回放继续使用 TensorRT。此次仅更新合并状态和维护说明，保留 A5、A6 的验收结论。
+2026-12-29，`master` 从 `f0aa49e` 快进至 `c273d5f`，保留实验分支及原始测试摘要。在该合并点，方案 C 仍需显式启用，默认回放继续使用 TensorRT。此次仅更新合并状态和维护说明，保留 A5、A6 的验收结论。
+
+## 10. 主分支默认方案
+
+用户指定方案 C 为主分支实现，取代 §9 的显式启用方式。采用 §7 的 FP32 内核、每批两个 LAD 候选和设备续批。保留 §8 中相对 TensorRT FP16 低 0.0064、0.0382 和 0.0660 个百分点的 F1 差异。本次没有改动网络、阈值、确认策略或评分口径，没有重跑 21 段离线评测。CPU 仍需解析模型、解码调度、提交窗口、等待输出、发布 ROS 消息并管理预览。
+
+### 10.1 部署与维护
+
+按[交付说明](../../DELIVERY.md#在当前工作站部署)在干净目录部署。编译脚本将 `mgmd-custom-cuda.so`、`sparse.so`、`edge.so`、`motion.so`、`score.so` 放在同一库目录，运行时从 `MGMD_GPU_LIBRARY_DIR` 读取。仅支持 1920×1080 和 3840×2160，最小面积分别为 15 和 60。新库或权重缺失时应中止。不得静默回退。LAD 使用设备图，原来的独立 `lad_graph`、`lad_batch` 保持关闭。
+
+默认入口直接运行 `preview.ps1`、`track_gpu.launch` 或 `showcase.launch`，无需传入库名。检查日志中的 `Custom CUDA FP32`、`MFE experiment=score`、候选最小面积和退出状态。保留旧版作为对照，ROS 传 `legacy_comparison:=true`，1080p 的启动及评分可用 `--baseline` 或 `--tensorrt`，分别写入 `logs-baseline` 或 `logs-tensorrt`。历史日志仍能评分，同组禁止混合不同后端。当前 Qt 允许缩放，1080p 评分使用编码和解码尺寸，旧日志缺解码尺寸时检查显示尺寸。帧率按浮点近似比较。
+
+### 10.2 验收
+
+在 RTX 3050 Laptop、CUDA 12.1、ROS Noetic 容器的独立目录 `~/mgmd-demo-cuda`，使用与 §8 相同的数据源和匹配阈值。以下命令在容器内执行。ROS 验证未传入后端、推理库或 TF 库参数。首轮评分发现 Qt 实际窗口 1280×720 与原图尺寸不同，修正校验后使用同一份原始记录复评。
+
+```bash
+cd ~/mgmd-demo-cuda
+bash project/scripts/experiments/hd_native/run.sh "$PWD" phantom70
+bash project/scripts/experiments/mfe_4k/run_4k.sh "$PWD" 70
+source project/scripts/showcase_env.sh
+python3 project/scripts/experiments/hd_native/score.py "$PWD" /data/annotations --videos phantom70
+PYTHONPATH="$PWD/project/scripts/experiments/mfe_4k:$PYTHONPATH" python3 -c 'from score_4k_preview import score, Path; print(score(Path("logs"), Path("/data/annotations"), "70"))'
+export ROS_IP=127.0.0.1 ROS_MASTER_URI=http://127.0.0.1:11964
+mkdir -p roscases
+python3 project/scripts/experiments/custom_cuda/ros_test.py "$PWD/roscases" roslaunch -p 11964 mav_tracker_nodes track_gpu.launch preview:=false rqt:=false profile_mfe:=false warmup_frames:=12
+```
+
+[回放与订阅摘要](../outputs/tables/custom_cuda_default_20261229.json)。phantom70 读入 1349 帧，按源 PTS 调度并启用 NVENC 和 Qt。两次 4K 分开保存，检测跳窗与预览替换分别统计。
+
+| 分辨率 | 检测 FPS | 处理 / 跳窗 | 全时间轴 F1 | Qt 绘制 |
+|---|---:|---:|---:|---:|
+| 1080p | 29.96 | 1347 / 0 | 79.95% | 1330 |
+| 4K 第一轮 | 20.76 | 1105 / 242 | 66.93% | 1107 |
+| 4K 第二轮 | 28.53 | 1283 / 64 | 70.71% | 1272 |
+
+phantom30 真实 ROS 订阅关闭预览，读入 1498 帧。1080p 不限速和实时均收到 1496 条消息、1408 个框，其中复用 1107 个，分别为 62.33 和 29.94 FPS。4K 实时为 29.88 FPS，收到 1493 条消息、1059 个框，复用 903 个，跳过 3 窗。另测 `showcase_terminal.ps1 -Limit 34` 命中方案 C，显式 ROS 旧后端对照也通过，两次均处理 32 窗，跳窗 0。
+
+### 10.3 4K 性能对照
+
+从旧版 `~/mgmd-demo` 和新版分别复制独立运行目录，核对预览的会话、时间戳、编码和查看器源码一致，先后用各自的 `run_4k.sh` 对同一 phantom70 执行一次带预览回放。两边均编码、解码 3840×2160，显示 1280×720。分项为 GPU 事件均值 / P95，单位 ms。记录在同一摘要的 `sequential_4k_phantom70_nvenc_qt`。
+
+| 实现 | FPS | 跳窗 | MFE | TF | LAC | LAD | 全时间轴 F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| TensorRT FP16 | 29.96 | 0 | 7.74 / 10.84 | 3.14 / 7.47 | 2.08 / 3.86 | 1.80 / 6.12 | 71.56% |
+| 方案 C FP32 | 28.22 | 78 | 10.10 / 16.08 | 2.86 / 8.34 | 2.26 / 5.16 | 7.16 / 22.61 | 69.86% |
+
+LAD 均值增加 5.36 ms，MFE 增加 2.36 ms。源帧间隔约 33.37 ms，耗时较长的窗口影响实时覆盖。两次运行实际处理的窗口集合、内核、批次和精度都有差别，不能把全部差异归因于 FP32。§8 的同片离线结果中有 156 个窗口需要多批，两个实现完整处理时 F1 同为 71.56%。下一步可单独验证 LAD 卷积的 FP16 输入与权重、FP32 累加，保留 FP32 的分类、解码和阈值判断。该方案尚未实测。

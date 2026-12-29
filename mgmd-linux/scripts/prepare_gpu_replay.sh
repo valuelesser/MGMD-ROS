@@ -14,22 +14,22 @@ if [[ -e $runtime/.git || -e $runtime/project || -L $runtime/project || -e $proj
     echo "Use a fresh, extracted release directory outside your Git checkout." >&2
     exit 1
 fi
-for path in "$runtime/$labels" "$project/outputs/lad_320_predonly.onnx" \
-            "$project/outputs/lad_trt_fp16.engine" "$assets"/{crop,edge,motion,score,sparse}.so \
-            "$assets"/project/lib/mgmd-{all-in-gpu,buf-ccl,mfe-gray,mfe-motion,tf-g3}.so; do
+for path in "$runtime/$labels" "$assets"/project/lib/mgmd-{all-in-gpu,buf-ccl,mfe-gray,mfe-motion,tf-g3}.so; do
     [[ -s $path ]] || { echo "Missing runtime asset: $path" >&2; exit 1; }
 done
-for name in packages engines; do
-    [[ -d $assets/$name ]] || { echo "Missing runtime directory: $assets/$name" >&2; exit 1; }
-done
-
-# The CUDA operators live beside the experiment modules. Keep writable engines local.
+# The default path requires neither TensorRT packages nor cached plans.
 export NV_CODEC_INCLUDE="${NV_CODEC_INCLUDE:-$assets/include}"
 bash "$project/scripts/experiments/mfe_4k/preview/build_native.sh"
 cp -aL "$assets/project/lib" "$project/lib"
-cp -aL "$assets/engines" "$runtime/engines"
-install -m 755 "$assets"/{crop,edge,motion,score,sparse}.so "$runtime/"
-ln -s "$(realpath "$assets/packages")" "$runtime/packages"
-ln -s "$labels" "$runtime/D4_cam3.csv"
+bash "$project/scripts/experiments/custom_cuda/build.sh" "$project/lib"
+for op in edge motion score sparse; do
+    ln -s "mgmd-linux/lib/$op.so" "$runtime/$op.so"
+done
+if [[ -d $assets/engines && -d $assets/packages && -s $assets/crop.so ]]; then
+    cp -aL "$assets/engines" "$runtime/engines"
+    install -m 755 "$assets/crop.so" "$runtime/"
+    ln -s "$(realpath "$assets/packages")" "$runtime/packages"
+fi
+ln -s "$runtime/$labels" "$runtime/D4_cam3.csv"
 ln -s mgmd-linux "$runtime/project"
 echo "Ready: $runtime"

@@ -21,7 +21,9 @@ def read_replay(log_dir, name, frame_count):
     stem = log_dir / f"{name}-live"
     log = stem.with_suffix(".log").read_text()
     assert "Traceback" not in log and "process has finished cleanly" in log, stem
-    for marker in ("MFE experiment=score", "Replay variant=tf", "candidate_min_area=60", "LAC TensorRT"):
+    custom = "Custom CUDA FP32" in log
+    markers = ("NVDEC", "batch=False graph=False") if custom else ("Replay variant=tf", "LAC TensorRT")
+    for marker in ("MFE experiment=score", "candidate_min_area=60", *markers):
         assert marker in log, (stem, marker)
     counts = re.search(r"GPU summary: read=(\d+) processed=(\d+) skipped=(\d+) "
                        r"detection_frames=(\d+) wall=([\d.]+)s", log)
@@ -37,7 +39,8 @@ def read_replay(log_dir, name, frame_count):
     assert preview["detector_windows"] == processed and preview["detector_skipped"] == skipped
     assert preview["frames_encoded"] + preview["preview_waiting_replaced"] == processed + skipped
     latency = json.loads(log.split("GPU frame latency (ms): ")[1].splitlines()[0])
-    replay = dict(source_frames=read, center_windows=read - 2, processed=processed, skipped=skipped,
+    replay = dict(profile="custom" if custom else "tensorrt",
+                  source_frames=read, center_windows=read - 2, processed=processed, skipped=skipped,
                 seconds=seconds, detection_fps=processed / seconds,
                 source_to_detection_ms=latency["source_to_detection"],
                 preview={key: preview[key] for key in (
@@ -68,6 +71,7 @@ def main():
     args = parser.parse_args()
     sys.path.insert(0, str(args.project))
     runs = {f"phantom{clip}": score(args.logs, args.annotations, clip) for clip in FRAMES}
+    assert len({run["profile"] for run in runs.values()}) == 1, "Mixed inference backends"
     total = {key: sum(r[key] for r in runs.values())
              for key in ("source_frames", "center_windows", "processed", "skipped", "seconds")}
     total["detector_fps"] = total["processed"] / total["seconds"]

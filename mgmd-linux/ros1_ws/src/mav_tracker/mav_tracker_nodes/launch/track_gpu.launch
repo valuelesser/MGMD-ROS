@@ -4,7 +4,9 @@
   <arg name="decoder_backend" default="opencv"/>
   <arg name="decoder_leading_frames" default="0"/>
   <arg name="cuda_library_dir" default="$(optenv MGMD_GPU_LIBRARY_DIR /tmp)"/>
-  <arg name="tf_library" default="$(arg cuda_library_dir)/mgmd-tf-g3.so"/>
+  <arg name="legacy_comparison" default="false"/>
+  <arg name="custom_cuda_library" default="$(eval '' if arg('legacy_comparison') else arg('cuda_library_dir') + '/mgmd-custom-cuda.so')"/>
+  <arg name="tf_library" default="$(eval arg('cuda_library_dir') + ('/sparse.so' if arg('custom_cuda_library') else '/mgmd-tf-g3.so'))"/>
   <arg name="rate" default="30"/>
   <arg name="realtime" default="true"/>
   <arg name="profile_mfe" default="true"/>
@@ -14,7 +16,6 @@
   <arg name="profile_wall" default="false"/>
   <arg name="warp_backend" default="opencv"/>
   <arg name="pipeline_mode" default="parity"/>
-  <arg name="custom_cuda_library" default=""/>
   <arg name="compute_lanes" default="$(eval 1 if arg('pipeline_mode') == 'parity' else 2)"/>
   <arg name="dispatch_idle" default="$(eval arg('compute_lanes') == 2)"/>
   <arg name="gpu_optimizations" default="true"/>

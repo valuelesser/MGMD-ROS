@@ -1,4 +1,4 @@
-"""Branch-only FP32 backend. ONNX describes weights/topology at setup only."""
+"""Default FP32 backend. ONNX describes weights/topology at setup only."""
 import ctypes as C
 import hashlib
 import weakref

@@ -213,9 +213,22 @@ def main():
         if enable_lad and min(height, width) < 320:
             raise ValueError("GPU LAD requires both dimensions to be at least 320")
         library = get("~tf_library")
+        custom = get("~custom_cuda_library", "")
         parity = None
         pipe = None
-        if mode == "parity":
+        if custom:
+            if (mode != "parity" or compute_lanes != 1 or not resident or confirm_frames != 3
+                    or not enable_lac or not enable_lad or warp_backend != "opencv" or lad_graph
+                    or lad_batch or get("~dispatch_idle", False)):
+                raise ValueError("Custom CUDA requires single-lane resident parity, three-frame "
+                                 "confirmation and no separate LAD graph/batch or idle dispatch")
+            from scripts.experiments.custom_cuda.ros_lane import CustomLane
+            parity = CustomLane(custom, library, width, height, resident, buf_library,
+                                gray_library, morphology_library, warp_diff_library,
+                                ransac_graph, reuse_gray)
+            rospy.loginfo("Custom CUDA FP32: GPU confirmation, device LAD batches of %d",
+                          parity.engine.slots)
+        elif mode == "parity":
             parity = ParityPipeline(library, width, height, warp_backend, reuse_gray, stack,
                                     buf_library=buf_library, confirm_frames=confirm_frames,
                                     compute_lanes=compute_lanes, enable_lac=enable_lac,
@@ -340,7 +353,11 @@ def main():
             if wall_bins is not None:
                 wall_bins["wait_parity" if parity else "legacy_compute"] += compute_done - begin
             # Detection metadata and the optional display image cross the ROS boundary here.
-            if resident:
+            if custom:
+                error, data = int(status), parity.data
+                reused_total += reuse_count
+                reused_windows += bool(reuse_count)
+            elif resident:
                 header_row = boxes.new_zeros((1, 6))
                 header_row[0, :2] = torch.cat((status, candidates))
                 header_data, *data = torch.cat((header_row, boxes)).tolist()

@@ -11,7 +11,7 @@ struct Input {
     int capacity, slots;
 };
 struct Batch {
-    int *counts; // fresh, LAD, reused, error
+    int *counts; // fresh, remaining LAD, reused, error, offset, total LAD
     double *fresh, *reuse; // xyxy, confidence, id, streak
     float *crops, *logits;
     int *indices;
@@ -21,7 +21,7 @@ struct Batch {
 
 __global__ void route(Input in, Batch b) {
     int *c = b.counts;
-    for (int k=0; k<4; ++k) c[k]=0;
+    for (int k=0; k<6; ++k) c[k]=0;
     if (*in.status || *in.n < 0 || *in.n > in.capacity) {
         c[3] = *in.status ? *in.status : 3;
         return;
@@ -87,30 +87,28 @@ __global__ void lac(Batch b, const float *w) {
     linear<84,2>(d,w,b.logits+2*i);
 }
 
-__global__ void compact(Batch b, int slots, int width, int height) {
+__global__ void compact(Batch b, int width, int height) {
     int n=0;
     for (int i=0; i<b.counts[0]; ++i) {
         // P(class=1) >= 0.5 for two finite logits.
         if (!(b.logits[2*i+1] >= b.logits[2*i])) continue;
-        if (n < slots) {
-            b.indices[n]=i;
-            const double *box=b.fresh+7*i;
-            for (int k=0; k<2; ++k) {
-                int p=__double2int_rn((box[k]+box[k+2])*0.5-160);
-                b.origins[2*n+k]=max(0,min(p,(k?height:width)-320));
-            }
+        b.indices[n]=i;
+        const double *box=b.fresh+7*i;
+        for (int k=0; k<2; ++k) {
+            int p=__double2int_rn((box[k]+box[k+2])*0.5-160);
+            b.origins[2*n+k]=max(0,min(p,(k?height:width)-320));
         }
         ++n;
     }
-    if (n>slots) b.counts[3]=4; // reject entire window, never publish partial rows
-    b.counts[1]=n;
+    b.counts[1]=b.counts[5]=n;
 }
 
 __global__ void lad_crop(Batch b, const unsigned char *frame, size_t pitch) {
     int id=blockIdx.y;
     if (id>=b.counts[1] || b.counts[3]) return;
     int i=blockIdx.x*blockDim.x+threadIdx.x;
-    int x=b.origins[2*id]+i%320, y=b.origins[2*id+1]+i/320;
+    int row=id+b.counts[4];
+    int x=b.origins[2*row]+i%320, y=b.origins[2*row+1]+i/320;
     for (int k=0; k<3; ++k)
         b.images[(id*3+k)*102400+i]=frame[y*pitch+3*x+2-k]/255.f;
 }
@@ -120,44 +118,65 @@ extern "C" int prepare(Input in, Batch b, const unsigned char *frame, int width,
     route<<<1,1,0,s>>>(in,b);
     lac_crop<<<in.capacity,128,0,s>>>(frame,width,height,pitch,b.fresh,7,b.crops,b.counts);
     lac<<<in.capacity,256,0,s>>>(b,w);
-    compact<<<1,1,0,s>>>(b,in.slots,width,height);
-    lad_crop<<<dim3(400,in.slots),256,0,s>>>(b,frame,pitch);
+    compact<<<1,1,0,s>>>(b,width,height);
     return cudaGetLastError();
 }
 
-// One 16x16 output tile per block, implicit im2col in shared memory.
+// A 16x16 block computes a 64x64 tile, reusing each activation and weight
+// across four accumulators in each direction. Keep the original K order.
 template<int K, int S, int P>
 __global__ void conv(const int *counts, const float *x, const float *w,
                      float *y, int c, int h, int o, int side, int activate) {
     int id=blockIdx.z;
     if (id>=counts[1] || counts[3]) return;
     int tx=threadIdx.x, ty=threadIdx.y;
-    int pos=blockIdx.x*16+tx, oc=blockIdx.y*16+ty;
+    int tid=ty*16+tx, n0=blockIdx.x*64, m0=blockIdx.y*64;
     int depth=c*K*K, area=side*side;
     x+=id*c*h*h;
-    __shared__ float a[16][16], b[16][16];
-    float sum=0;
-    for (int base=0; base<depth; base+=16) {
-        int k=base+ty;
-        int r=(pos/side)*S-P+k/K%K, col=(pos%side)*S-P+k%K;
-        bool valid=k<depth && pos<area && (unsigned)r<h && (unsigned)col<h;
-        b[ty][tx]=valid ? x[(k/(K*K)*h+r)*h+col] : 0;
-        a[ty][tx]=oc<o && base+tx<depth ? w[oc*depth+base+tx] : 0;
+    __shared__ float a[8][64], b[8][64];
+    float sum[4][4]={};
+    const int pos=n0+tid%64;
+    const int top=(pos/side)*S-P, left=(pos%side)*S-P;
+    for (int base=0; base<depth; base+=8) {
+        #pragma unroll
+        for (int u=0; u<512; u+=256) {
+            int i=tid+u, k=base+i/64, oc=m0+i/8;
+            int r=top+k/K%K, col=left+k%K;
+            bool valid=k<depth && pos<area && (unsigned)r<h && (unsigned)col<h;
+            if (K==1) b[i/64][i%64]=pos<area && k<depth ? x[k*area+pos] : 0;
+            else b[i/64][i%64]=valid ? x[(k/(K*K)*h+r)*h+col] : 0;
+            a[i%8][i/8]=oc<o && base+i%8<depth ? w[oc*depth+base+i%8] : 0;
+        }
         __syncthreads();
         #pragma unroll
-        for (int t=0; t<16; ++t) sum=fmaf(a[ty][t],b[t][tx],sum);
+        for (int t=0; t<8; ++t) {
+            #pragma unroll
+            for (int m=0; m<4; ++m) {
+                #pragma unroll
+                for (int n=0; n<4; ++n)
+                    sum[m][n]=fmaf(a[t][ty+m*16],b[t][tx+n*16],sum[m][n]);
+            }
+        }
         __syncthreads();
     }
-    if (oc<o && pos<area) {
-        sum+=w[depth*o+oc];
-        y[(id*o+oc)*area+pos]=activate ? sum/(1.f+expf(-sum)) : sum;
+    #pragma unroll
+    for (int m=0; m<4; ++m) {
+        int oc=m0+ty+m*16;
+        if (oc>=o) continue;
+        #pragma unroll
+        for (int n=0; n<4; ++n) {
+            int j=n0+tx+n*16;
+            if (j>=area) continue;
+            float v=sum[m][n]+w[depth*o+oc];
+            y[(id*o+oc)*area+j]=activate ? v/(1.f+expf(-v)) : v;
+        }
     }
 }
 
 extern "C" int convolution(const int *counts, const float *x, const float *w, float *y,
                            int slots, int c, int h, int o, int side, int k, int stride,
                            int act, cudaStream_t s) {
-    dim3 grid((side*side+15)/16,(o+15)/16,slots), block(16,16);
+    dim3 grid((side*side+63)/64,(o+63)/64,slots), block(16,16);
     #define LAUNCH(K,S,P) conv<K,S,P><<<grid,block,0,s>>>(counts,x,w,y,c,h,o,side,act)
     if (k==1) LAUNCH(1,1,0);
     else if (k==6) LAUNCH(6,2,2);
@@ -217,9 +236,10 @@ __global__ void pack(Input in, Batch b, const float *selected, double *packet) {
     packet[0]=*in.seq;
     packet[1]=0;
     for (int i=0; i<4; ++i) packet[i+2]=b.counts[i];
+    packet[3]=b.counts[5];
     if (b.counts[3]) return;
     int n=0;
-    for (int i=0; i<b.counts[1]; ++i) {
+    for (int i=0; i<b.counts[5]; ++i) {
         const float *box=selected+5*i;
         if (!(box[4]>0)) continue;
         double *out=packet+7*(++n);
@@ -236,5 +256,97 @@ __global__ void pack(Input in, Batch b, const float *selected, double *packet) {
 
 extern "C" int finish(Input in, Batch b, const float *selected, double *packet, cudaStream_t s) {
     pack<<<1,1,0,s>>>(in,b,selected,packet);
+    return cudaGetLastError();
+}
+
+// Device graphs use the same stream order as the single-lane tracker. Each
+// iteration appends to a separate output range before reusing the crop slab.
+__global__ void advance(Batch b, int slots, const float *selected, float *all) {
+    int *c=b.counts;
+    int n=min(slots,c[1]);
+    for (int i=0; i<n*5; ++i) all[5*c[4]+i]=selected[i];
+    c[4]+=n;
+    c[1]-=n;
+    if (c[1] && cudaGraphLaunch(cudaGetCurrentGraphExec(),cudaStreamGraphTailLaunch)!=cudaSuccess)
+        c[3]=4;
+}
+
+__global__ void dispatch(const Batch b, cudaGraphExec_t graph) {
+    if (b.counts[1] && cudaGraphLaunch(graph,cudaStreamGraphTailLaunch)!=cudaSuccess)
+        b.counts[3]=4;
+}
+
+extern "C" int start_batch(Batch b, int slots, const unsigned char *frame, size_t pitch,
+                           cudaStream_t s) {
+    lad_crop<<<dim3(400,slots),256,0,s>>>(b,frame,pitch);
+    return cudaGetLastError();
+}
+
+extern "C" int next_batch(Batch b, int slots, const float *selected, float *all, cudaStream_t s) {
+    advance<<<1,1,0,s>>>(b,slots,selected,all);
+    return cudaGetLastError();
+}
+
+extern "C" int schedule(Batch b, cudaGraphExec_t graph, cudaStream_t s) {
+    dispatch<<<1,1,0,s>>>(b,graph);
+    return cudaGetLastError();
+}
+
+extern "C" int begin_capture(cudaStream_t s) {
+    return cudaStreamBeginCapture(s,cudaStreamCaptureModeThreadLocal);
+}
+
+extern "C" int end_capture(cudaGraphExec_t *out, cudaStream_t s) {
+    cudaGraph_t graph=nullptr;
+    cudaError_t err=cudaStreamEndCapture(s,&graph);
+    if (err!=cudaSuccess) return err;
+    err=cudaGraphInstantiateWithFlags(out,graph,cudaGraphInstantiateFlagDeviceLaunch);
+    cudaGraphDestroy(graph);
+    if (err!=cudaSuccess) return err;
+    return cudaGraphUpload(*out,s);
+}
+
+extern "C" int replay(cudaGraphExec_t graph, cudaStream_t stream) {
+    return cudaGraphLaunch(graph,stream);
+}
+
+extern "C" int release_graph(cudaGraphExec_t graph) {
+    return cudaGraphExecDestroy(graph);
+}
+
+// Only scores strictly above 0.5 can survive the pinned single-class NMS.
+// Preserve input order on ties and append a stopping index when space remains.
+__global__ void rank_boxes(const int *counts, float *raw, long long *order, float *selected) {
+    int id=blockIdx.x;
+    raw+=id*6300*6;
+    order+=id*6300;
+    for (int i=0; i<5; ++i) selected[id*5+i]=0;
+    if (id>=counts[1]) {
+        raw[4]=raw[5]=0;
+        order[0]=0;
+        return;
+    }
+    int n=0, low=0;
+    for (int i=0; i<6300; ++i) {
+        float score=raw[6*i+4]*raw[6*i+5];
+        if (!(score>.5f)) { low=i; continue; }
+        int j=n++;
+        while (j>0) {
+            int prev=order[j-1];
+            if (raw[6*prev+4]*raw[6*prev+5]>=score) break;
+            order[j]=prev;
+            --j;
+        }
+        order[j]=i;
+    }
+    if (n<6300) {
+        if (!isfinite(raw[low*6+4]*raw[low*6+5])) raw[low*6+4]=raw[low*6+5]=0;
+        order[n]=low;
+    }
+}
+
+extern "C" int rank_batch(const int *counts, float *raw, long long *order, float *selected,
+                          int slots, cudaStream_t s) {
+    rank_boxes<<<slots,1,0,s>>>(counts,raw,order,selected);
     return cudaGetLastError();
 }

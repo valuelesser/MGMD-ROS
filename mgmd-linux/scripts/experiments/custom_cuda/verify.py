@@ -25,7 +25,7 @@ from scripts.experiments.lad_tensorrt.bench_lad_trt import configure_replay
 from scripts.experiments.hd_native.score import IOU, metrics
 
 
-def reference(pipe, state, image, tf, seq):
+def reference(pipe, state, image, tf, seq, diagnostic=None):
     n = int(tf.count)
     tracks, ids = tf.boxes[:n], tf.ids[:n]
     reuse = torch.zeros(n, device="cuda", dtype=torch.bool)
@@ -34,6 +34,21 @@ def reference(pipe, state, image, tf, seq):
         reuse, scores, _ = state.match(state.snapshot, ids)
     reused = torch.column_stack((tracks[reuse], scores[reuse], ids[reuse]))
     fresh, fresh_ids, _ = pipe.select_lac(image, tracks[~reuse], ids[~reuse])
+    if diagnostic is not None and len(fresh) != diagnostic["active"]:
+        engine = diagnostic["engine"]
+        x, keys = tracks[~reuse], ids[~reuse]
+        if len(keys) == diagnostic["fresh"] and torch.equal(keys, engine.buffers[1][:len(keys),5].long()):
+            # Pin the pixels: compare all backends on the exact same 32x32 crops.
+            crops = engine.crops[:len(keys)].view(-1, 3, 32, 32)
+            custom = engine.logits[:len(keys)].double().softmax(1)[:,1]
+            trt = pipe.lac.run(crops)[0].double().softmax(1)[:,1]
+            assert torch.equal(trt, pipe._classify(image, x))
+            session = oracle("lac")
+            logits = session.run(None, {session.get_inputs()[0].name: crops.cpu().numpy()})[0]
+            fp32 = torch.from_numpy(logits).double().softmax(1)[:,1]
+            for j in ((custom >= .5) != (trt >= .5)).nonzero().flatten().tolist():
+                diagnostic["rows"].append(dict(frame=seq+1, track=int(keys[j]), box=x[j].tolist(),
+                                               custom=float(custom[j]), trt=float(trt[j]), ort=float(fp32[j])))
     found = pipe.refine_tracks(image, fresh, fresh_ids)
     rows = torch.cat((found, reused))
     state.observe(seq, rows, len(reused))
@@ -60,7 +75,8 @@ def numeric(engine, fresh, active, errors):
         errors["logit"] = max(errors["logit"], float(delta.max()))
         errors["lac_rows"] += fresh
         assert np.array_equal(expected[:,1] >= expected[:,0], actual[:,1] >= actual[:,0])
-    for i in range(active):
+    # The scratch slab retains the final batch after device-side relaunch.
+    for i in range((active-1) % engine.slots + 1 if active else 0):
         session = oracle("yolov5s_GLAD-crop")
         crop = engine.images[i:i+1].cpu().numpy()
         expected = session.run(None, {session.get_inputs()[0].name: crop})[0]
@@ -92,14 +108,19 @@ def transitions(engine, image, box):
     check(7, 1, [1,0,0,1,0])
     mixed = check(8, 2, [2,1,1,1,0])
     assert list(mixed[1:3,5]) == [11,10]
+    multi = check(9, limit+2, [limit+2,limit+1,limit+1,1,0])
+    assert list(multi[1:limit+3,5]) == list(range(11,11+limit+1))+[10]
+    check(10, 0, [0,0,0,0,0])
+    n = 25
+    many = check(11, n, [n,n,n,0,0])
+    assert list(many[1:n+1,5]) == list(range(10,10+n))
+    assert np.all(many[1:n+1,:5] == many[1,:5])
     previous = engine.prev.clone()
-    check(9, limit+2, [0,limit+1,limit+1,1,4])
+    check(12, engine.capacity+1, [0,0,0,0,3])
     assert torch.equal(previous, engine.prev)
-    check(9, 0, [0,0,0,0,0])
-    check(10, limit, [limit,limit,limit,0,0])
-    check(11, engine.capacity+1, [0,0,0,0,3])
     tf.status.fill_(2)
-    check(12, 1, [0,0,0,0,2])
+    check(13, 1, [0,0,0,0,2])
+    assert torch.equal(previous, engine.prev)
 
 
 @torch.inference_mode()
@@ -130,6 +151,7 @@ def verify(runtime, work, windows):
     max_score_error = max_coord_error = 0.
     count_changes = id_changes = coord_changes = 0
     predictions = {"custom": {}, "trt": {}}
+    boundaries = []
     tracks = detections = reused = lad = peak = 0
     sample = None
     with OpenCvCudaDecoder("/data/videos/phantom30.mp4", 25, True) as decoder:
@@ -157,7 +179,8 @@ def verify(runtime, work, windows):
             got = result[1:n+1,:6]
             if seq > 2:
                 durations.append([active, start.elapsed_time(end)])
-            counts, expected = reference(pipe, state, center.image, tf, seq)
+            counts, expected = reference(pipe, state, center.image, tf, seq,
+                                         dict(active=active, fresh=fresh, engine=engine, rows=boundaries))
             for name, rows in (("custom", got), ("trt", expected)):
                 predictions[name][seq+1] = [Detection(*row[:4].tolist()) for row in rows]
             same_ids = np.array_equal(got[:,5], expected[:,5])
@@ -203,6 +226,7 @@ def verify(runtime, work, windows):
     return dict(video="phantom30", windows=windows, tracks=tracks, detections=detections, reused=reused,
                 lad_crops=lad, max_lad=peak, slots=engine.slots, fp32_check=errors,
                 trt_mismatch_windows=len(failures), mismatches=failures, independent_state=True,
+                lac_boundaries=boundaries,
                 count_changes=count_changes, id_changes=id_changes, coord_changes_same_ids=coord_changes,
                 max_score_delta_same_ids=max_score_error, max_px_same_ids=max_coord_error,
                 iou=IOU, full_timeline=scores, transitions="passed",

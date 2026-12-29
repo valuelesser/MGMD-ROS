@@ -1,6 +1,7 @@
 """Branch-only FP32 backend. ONNX describes weights/topology at setup only."""
 import ctypes as C
 import hashlib
+import weakref
 
 import numpy as np
 import onnx
@@ -44,7 +45,7 @@ def invoke(fn, *args):
 class Engine:
     """One ordered CUDA stream. Returned buffers remain valid until the next replay."""
 
-    def __init__(self, library, ops, height, width, capacity=3072, slots=8):
+    def __init__(self, library, ops, height, width, capacity=3072, slots=2, split_timing=False):
         if min(height, width) < 320 or not 1 <= slots <= capacity <= 3072:
             raise ValueError("Unsupported frame or capacity")
         self.stream = torch.cuda.current_stream()
@@ -54,6 +55,14 @@ class Engine:
         lib.transform.argtypes = [I] + [P]*4 + [I]*5 + [P]
         lib.decode.argtypes = [P]*4 + [I]*3 + [P]
         lib.finish.argtypes = [Input, Batch, P, P, P]
+        lib.start_batch.argtypes = [Batch, I, P, C.c_size_t, P]
+        lib.rank_batch.argtypes = [P, P, P, P, I, P]
+        lib.next_batch.argtypes = [Batch, I, P, P, P]
+        lib.schedule.argtypes = [Batch, P, P]
+        lib.begin_capture.argtypes = [P]
+        lib.end_capture.argtypes = [C.POINTER(P), P]
+        lib.release_graph.argtypes = [P]
+        lib.replay.argtypes = [P, P]
         self.ops, self.slots, self.capacity = ops, slots, capacity
         self.height, self.width = height, width
         _, lac = read_model("lac.onnx", "61be295046edd1c691a4decc971a18cd23105dc31dfa614112264d6a1309d1ca")
@@ -82,20 +91,35 @@ class Engine:
         self.packet = torch.zeros_like(self.prev)
         self.seq = alloc(1, dtype=torch.int64)
         self.args = Input(*(x.data_ptr() for x in self.inputs + [self.prev, self.seq]), capacity, slots)
-        self.counts = alloc(4, dtype=torch.int32)
+        self.counts = alloc(6, dtype=torch.int32)
         self.crops = alloc(capacity, 3072)
         self.logits = alloc(capacity, 2)
         self.images = alloc(slots, 3, 320, 320)
         self.buffers = [self.counts, alloc(capacity, 7, dtype=torch.float64),
                         alloc(capacity, 7, dtype=torch.float64), self.crops, self.logits,
-                        alloc(slots, dtype=torch.int32), alloc(slots, 2, dtype=torch.int32), self.images]
+                        alloc(capacity, dtype=torch.int32), alloc(capacity, 2, dtype=torch.int32), self.images]
         self.batch = Batch(*(x.data_ptr() for x in self.buffers))
         self.raw = alloc(slots, 6300, 6)
-        self._run()
-        self.graph = torch.cuda.CUDAGraph()
-        with torch.cuda.graph(self.graph, stream=self.stream):
-            self._run()
-        self.prev.zero_()
+        self.order = alloc(slots, 6300, dtype=torch.int64)
+        self.selected = alloc(slots, 5)
+        self.all_rows = alloc(capacity, 5)
+        # Allocate and bind tensors before capture. Keep every launch argument
+        # alive for the lifetime of the graph, including intermediate tensors.
+        self.plan = []
+        self._lad()
+        self.batch_graph = self._capture(self._batch)
+        self.lac_end = torch.cuda.Event(enable_timing=True) if split_timing else None
+        self.graph = self._capture(self._prepare)
+
+    def _capture(self, build):
+        handle = P()
+        invoke(self.lib.begin_capture)
+        try:
+            build()
+        finally:
+            invoke(self.lib.end_capture, C.byref(handle))
+        weakref.finalize(self, self.lib.release_graph, handle)
+        return handle
 
     def _lad(self):
         # The pinned graph has SiLU after every backbone Conv. The three
@@ -118,11 +142,11 @@ class Engine:
                 stride = next(a.ints[0] for a in node.attribute if a.name == "strides")
                 side = h // stride
                 y = x.new_empty(slots, o, side, side)
-                invoke(self.lib.convolution, self.counts, x, w, y, slots, c, h, o,
-                       side, k, stride, int(o != 18))
+                self.plan.append((self.lib.convolution, self.counts, x, w, y, slots, c, h, o,
+                                  side, k, stride, int(o != 18)))
                 if o == 18:
-                    invoke(self.lib.decode, self.counts, y, self.anchors[side], self.raw,
-                           slots, side, start)
+                    self.plan.append((self.lib.decode, self.counts, y, self.anchors[side], self.raw,
+                                      slots, side, start))
                     start += 3*side*side
                     continue
             elif op in ("Sigmoid", "Mul"):
@@ -135,24 +159,31 @@ class Engine:
                 for src in sources:
                     size = src.shape[1]*side*side
                     other = values[node.input[1]] if op == "Add" else None
-                    invoke(self.lib.transform, ("Add","Concat","Resize","MaxPool").index(op),
-                           self.counts, src, other, y, slots, size, side, y[0].numel(), offset)
+                    self.plan.append((self.lib.transform, ("Add","Concat","Resize","MaxPool").index(op),
+                                      self.counts, src, other, y, slots, size, side, y[0].numel(), offset))
                     offset += size
             else:
                 raise ValueError(op)
             values[out] = y
         assert start == 6300
 
-    def _run(self):
+    def _batch(self):
+        invoke(self.lib.start_batch, self.batch, self.slots, self.frame, self.frame.stride(0))
+        for command in self.plan:
+            invoke(*command)
+        invoke(self.lib.rank_batch, self.counts, self.raw, self.order, self.selected, self.slots)
+        for i in range(self.slots):
+            invoke(self.ops.lib.mgmd_select_box, self.raw[i], self.order[i], 6300, .5, self.selected[i])
+        invoke(self.lib.next_batch, self.batch, self.slots, self.selected, self.all_rows)
+
+    def _classify(self):
         invoke(self.lib.prepare, self.args, self.batch, self.frame, self.width,
                self.height, self.frame.stride(0), self.lac)
-        self.raw.zero_()
-        self._lad()
-        selected = torch.cat([self.ops.select_box(row[None], .5) for row in self.raw])
-        self.packet.zero_()
-        invoke(self.lib.finish, self.args, self.batch, selected, self.packet)
-        # A rejected window must not change the last valid state.
-        torch.where(self.counts[3] == 0, self.packet, self.prev, out=self.prev)
+
+    def _prepare(self):
+        if self.lac_end is None:
+            self._classify()
+        invoke(self.lib.schedule, self.batch, self.batch_graph)
 
     def step(self, frame, tf, seq):
         if torch.cuda.current_stream() != self.stream or frame.shape != self.frame.shape:
@@ -163,5 +194,11 @@ class Engine:
             if src.device != dst.device or src.dtype != dst.dtype or src.shape != dst.shape:
                 raise ValueError("Incompatible device input")
             dst.copy_(src)
-        self.graph.replay()
+        if self.lac_end is not None:
+            self._classify()
+            self.lac_end.record()
+        invoke(self.lib.replay, self.graph)
+        self.packet.zero_()
+        invoke(self.lib.finish, self.args, self.batch, self.all_rows, self.packet)
+        torch.where(self.counts[3] == 0, self.packet, self.prev, out=self.prev)
         return self.packet

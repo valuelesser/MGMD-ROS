@@ -14,6 +14,7 @@
   <arg name="profile_wall" default="false"/>
   <arg name="warp_backend" default="opencv"/>
   <arg name="pipeline_mode" default="parity"/>
+  <arg name="custom_cuda_library" default=""/>
   <arg name="compute_lanes" default="$(eval 1 if arg('pipeline_mode') == 'parity' else 2)"/>
   <arg name="dispatch_idle" default="$(eval arg('compute_lanes') == 2)"/>
   <arg name="gpu_optimizations" default="true"/>
@@ -26,7 +27,7 @@
   <arg name="enable_lac" default="true"/>
   <arg name="enable_lad" default="true"/>
   <arg name="lad_batch" default="false"/>
-  <arg name="lad_graph" default="$(eval arg('gpu_optimizations') and bool(arg('resident_library')) and arg('pipeline_mode') == 'parity' and arg('enable_lad'))"/>
+  <arg name="lad_graph" default="$(eval not arg('custom_cuda_library') and arg('gpu_optimizations') and bool(arg('resident_library')) and arg('pipeline_mode') == 'parity' and arg('enable_lad'))"/>
   <arg name="confirm_frames" default="$(eval 3 if arg('pipeline_mode') == 'parity' else 0)"/>
   <arg name="limit" default="0"/>
   <arg name="preview" default="true"/>
@@ -51,6 +52,7 @@
     <param name="profile_wall" value="$(arg profile_wall)"/>
     <param name="warp_backend" value="$(arg warp_backend)"/>
     <param name="pipeline_mode" value="$(arg pipeline_mode)"/>
+    <param name="custom_cuda_library" value="$(arg custom_cuda_library)" type="str"/>
     <param name="dispatch_idle" value="$(arg dispatch_idle)" type="bool"/>
     <param name="compute_lanes" value="$(arg compute_lanes)" type="int"/>
     <param name="resident_split_head" value="$(arg resident_split_head)" type="bool"/>

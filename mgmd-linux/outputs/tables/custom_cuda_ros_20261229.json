@@ -1,0 +1,32 @@
+[
+  {
+    "label": "1080p-fixed",
+    "read": 1498,
+    "received": 1496,
+    "skipped": 0,
+    "nonempty": 1245,
+    "detections": 1408,
+    "reused": 1107,
+    "fps": 59.82564184595697
+  },
+  {
+    "label": "1080p-live",
+    "read": 1498,
+    "received": 1496,
+    "skipped": 0,
+    "nonempty": 1245,
+    "detections": 1408,
+    "reused": 1107,
+    "fps": 29.940359444422207
+  },
+  {
+    "label": "2160p-live",
+    "read": 1498,
+    "received": 1490,
+    "skipped": 6,
+    "nonempty": 1042,
+    "detections": 1057,
+    "reused": 902,
+    "fps": 29.817890734440667
+  }
+]

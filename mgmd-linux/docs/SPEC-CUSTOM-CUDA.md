@@ -4,7 +4,7 @@
 
 主分支默认运行 §11 的混合精度实现，工作站入口见 §12。§10 保留 FP32 基准（`0cf12f2`），早期实验保留在 `exp/custom-cuda-inference`（`c273d5f`）。
 
-主分支的 1080p、4K 与 ROS GPU 回放默认使用方案 C。TF 数量、候选分流、LAC 和 LAD 推理、轨迹确认与复用留在显存。现行运行和验收见 §11–12，历史结果见 §7–10。相关记录见 [GPU 常驻计算实验](SPEC-ALL-IN-GPU.md) 和 [ROS 规格 §36](SPEC-ROS.md#36-自定义-cuda-推理实验2026-12-29)。
+主分支的 1080p、4K 与 ROS GPU 回放默认使用方案 C。TF 数量、候选分流、LAC 和 LAD 推理、轨迹确认与复用留在显存。现行运行和验收见 §11–13，历史结果见 §7–10。相关记录见 [GPU 常驻计算实验](SPEC-ALL-IN-GPU.md) 和 [ROS 规格 §36](SPEC-ROS.md#36-自定义-cuda-推理实验2026-12-29)。
 
 ## 0. 维护与提交
 
@@ -79,6 +79,7 @@ CUDA 事件剔除前两窗后，1494 窗 step 平均 14.80 ms、P95 34.18 ms。�
 | 0.3.0 | 2026-12-29 | 基于 b95e563 | 按用户决定统一 GPU 回放后端，隔离旧对照，补齐评分与部署脚本 | §10、RD-15。保留原 A5/A6 结论 |
 | 0.4.0 | 2026-12-29 | 基于 0cf12f2 | 验证 57 层 LAD 卷积采用 FP16 操作数的收益和误差 | §11、RD-16、A1–A6。原 FP32 数值等价条件未通过 |
 | 0.5.0 | 2026-12-29 | 基于 67ae7e9 | 主分支默认使用混合精度，统一 Windows 原生回放及 ROS 展示入口 | §12、RD-17，沿用 §11 的误差记录 |
+| 0.5.0 验证 | 2026-12-29 | 06ba1bb | 增补全测试集配对结果、ROS 订阅和带预览回放 | §13，仅补充验证记录 |
 
 ## 7. 定位、续批和卷积
 
@@ -261,3 +262,69 @@ done
 ```
 
 两次均输出 `Custom CUDA FP16/FP32`，读取 34 帧、处理 32 窗、跳过 0 窗，进程正常退出。仅验证启动和后端选择，未重跑 GUI、全片或全测试集。见[启动摘要](../outputs/tables/custom_cuda_default_mixed_smoke_20261229.json)。
+
+## 13. 混合精度全测试集验证
+
+2026-12-29，仅做验证与记录，不改代码和默认参数。[逐片数据、各组汇总、ROS 订阅及预览摘要](../outputs/tables/mixed_validation_06ba1bb.json)中 `custom` 表示默认混合精度，`fp32` 表示同一版本的自编 FP32。此处对照对象与 §8 的 TensorRT 不同。
+
+### 13.1 验证环境和复现
+
+测试对象为 `master` 提交 `06ba1bb`。按[工作站部署步骤](../../DELIVERY.md#在当前工作站部署)使用独立副本。GPU 为 RTX 3050 Laptop，容器为 `mgmd-ros`。从 Git 归档提取 `mgmd-linux/{mgmd,mgmd_onnx,configs,scripts,ros1_ws/src}` 和 `tracking/data_derived/gt/D4_cam3.csv`，通过 `prepare_gpu_replay.sh` 复用已有基础库并重编方案 C、MFE、稀疏 TF 和原生预览。未设置精度覆盖参数。ROS 订阅使用 §10.2 的命令，带预览回放分别运行 `hd_native/run.sh "$PWD" phantom70` 和 `mfe_4k/run_4k.sh "$PWD" 70`。ROS 订阅、预览回放与离线推理按顺序进行。
+
+离线对照从部署目录运行以下命令。沿用 `suite.py` 的初始化，需准备 TensorRT 对照依赖。启用 `--pair-fp32` 时，每个检测窗口的两组推理都调用本次编译的自定义 CUDA 库。每段开始前清空 TF、灰度与两份确认状态。两种精度共享同一份解码、MFE 和 TF 输出，先执行混合精度，再执行 FP32，各自更新复用状态。
+
+```bash
+source project/scripts/showcase_env.sh
+unset MGMD_LAD_PRECISION
+mkdir paired
+cp project/scripts/experiments/{lad_tensorrt/multi_ops,mfe_4k/mfe_experiment}.py paired/
+cp project/lib/{edge,score,motion}.so crop.so paired/
+ln -s ../project/lib/mgmd-custom-cuda.so paired/engine.so
+export PYTHONPATH="$PWD/project:$PWD/paired:$PWD/packages:$PYTHONPATH"
+export LD_LIBRARY_PATH="$PWD/packages/tensorrt_libs:$LD_LIBRARY_PATH"
+export MFE_CASE=score LAD_TRT_ENGINE_DIR="$PWD/engines" MGMD_CAM3_GT="$PWD/D4_cam3.csv"
+for resolution in hd 4k; do
+    python3 -u project/scripts/experiments/custom_cuda/suite.py "$PWD" "$PWD/paired" "$resolution" --pair-fp32
+done
+```
+
+各片读取 `paired/*-mixed-vs-fp32.json`，严格核对片名、窗口数、两组 GT 数量及 F1。按 §8 的数据集和匹配规则分别汇总 TP、FP、FN，重新计算 P、R、F1。框或 ID 差异指一窗内输出框坐标或 ID 序列不同，单纯置信度变化不计入。计时只覆盖引擎 `step`。每片剔除前两个窗口后按剩余窗口数加权，单片 P95 保留在摘要中。计时顺序固定，未进行反序交叉测试。
+
+### 13.2 实时回放与订阅
+
+`phantom30` 每次读入 1498 帧，关闭预览，预热 12 个窗口。订阅脚本逐次核对消息数量、非空消息、坐标范围、轨迹 ID 唯一性、置信度、来源和阶段计时。通过单独端口运行 ROS master。三次均收到 1496 条消息，没有检测跳窗。
+
+| 模式 | 检测 FPS | 非空消息 | 检测框 | 轨迹复用框 |
+|---|---:|---:|---:|---:|
+| 1080p 不限速 | 77.65 | 1245 | 1408 | 1107 |
+| 1080p 实时 | 29.94 | 1245 | 1408 | 1107 |
+| 4K 实时 | 29.94 | 1049 | 1066 | 911 |
+
+`phantom70` 每次读入 1349 帧，启用 NVENC 与 Qt，按原始 PTS 运行。两次都处理全部 1347 个中心窗口。编码和解码均保留源分辨率，Qt 最终绘制尺寸为 1920×1080。预览排队时允许新帧替换旧帧，检测零跳窗不代表每帧都已绘制。
+
+| 模式 | 检测 FPS | 全时间轴 F1 | 源到检测 P95（ms） | 源到绘制 P95（ms） | 编码 / 解码 / 绘制 | 预览替换 |
+|---|---:|---:|---:|---:|---:|---:|
+| 1080p | 29.96 | 79.9514% | 22.68 | 44.01 | 1338 / 1338 / 1334 | 9 |
+| 4K | 29.96 | 71.5619% | 33.52 | 100.72 | 1336 / 1336 / 1335 | 11 |
+
+本节只记录各配置的一轮实播。§11.2 曾记录同片 4K 混合精度跳过 43 窗。两轮实测存在波动，不能据此承诺持续零跳窗。
+
+### 13.3 同输入对照
+
+21 段均完整执行。每片均读取预期的全部源帧，覆盖 47593 个中心窗口，实际参与引擎计时的是 47551 个窗口。其中 8343 个窗口的混合精度路径需要 LAD 续批，单窗最多 24 个输入。各组的 F1 按组内累计计数计算。1080p 采用 IoU ≥ 0.25，4K ARD-MAV 使用 IoU ≥ 0.50，Cam3 使用 20 像素中心距离。
+
+| 片组 | 窗口 | 框或 ID 差异窗 | 混合精度 TP / FP / FN | FP32 TP / FP / FN | 混合精度 F1 | FP32 F1 |
+|---|---:|---:|---|---|---:|---:|
+| 1080p ARD-MAV 15 段 | 28307 | 61 | 18211 / 6811 / 9877 | 18210 / 6810 / 9878 | 68.5784% | 68.5772% |
+| 4K ARD-MAV 5 段 | 8355 | 14 | 4094 / 1248 / 4185 | 4095 / 1251 / 4184 | 60.1131% | 60.1101% |
+| 4K Cam3 | 10931 | 14 | 4263 / 344 / 3010 | 4263 / 344 / 3010 | 71.7677% | 71.7677% |
+
+| 片组 | 混合精度引擎均值（ms） | FP32 引擎均值（ms） | 耗时降幅 |
+|---|---:|---:|---:|
+| 1080p ARD-MAV | 7.526 | 10.094 | 25.43% |
+| 4K ARD-MAV | 8.684 | 11.289 | 23.08% |
+| 4K Cam3 | 3.843 | 4.803 | 19.98% |
+
+**结论。** 三组汇总 F1 均未低于本轮自编 FP32，各片的混合精度引擎平均耗时均下降。89 个窗口（0.187%）存在框或 ID 差异。逐片 F1 有 4 段上升、13 段不变、4 段下降。下降的 1080p phantom05、46、47 各多 1 个误报，4K phantom58 少检出 1 个目标，降幅约 0.0360 个百分点。后者在 4K 组汇总中被 phantom08 减少的 3 个误报抵消。
+
+本轮确认了默认混合精度的运行、ROS 接口和全测试集相对自编 FP32 的总体表现。未证明逐窗等价或每片 F1 不下降。§11 对 ORT 和 TensorRT 的 A3、A5、A6 结论仍保留。未重测驱动全链路传输、最坏容量或其余片源的实时预览。

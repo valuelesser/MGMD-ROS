@@ -1,6 +1,6 @@
 # MGMD GPU 视频检测部署与评测
 
-主分支的 1080p、4K 和 ROS GPU 回放默认使用方案 C 的 LAD 混合精度推理。查看[同输入精度对照与 4K 实播](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#11-lad-混合精度实验)。下表保留切换前的全片成绩。
+主分支的 1080p、4K 和 ROS GPU 回放默认使用方案 C 的 LAD 混合精度推理。查看[21 段同输入对照、ROS 订阅与双分辨率实播](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#13-混合精度全测试集验证)。下表保留切换前的全片成绩。
 
 ## 历史全片评测（TensorRT FP16）
 

@@ -6,7 +6,9 @@
 
 **主分支默认使用方案 C 的混合精度推理。** 1080p、4K 和 ROS GPU 回放共用这一后端。LAD 的 57 层卷积使用 FP16 输入和权重、FP32 累加。LAC 和三个检测头保留 FP32。GPU 按有效数筛选候选并复用连续三帧确认的轨迹。CPU 仍负责加载权重、提交窗口、ROS 通信与预览控制。
 
-[部署与评分](DELIVERY.md) · [运行演示](#运行演示) · [混合精度实测](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#11-lad-混合精度实验) · [历史 FP32 与 TensorRT 的 21 段离线对照](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#8-全测试集离线验证)
+[部署与评分](DELIVERY.md) · [运行演示](#运行演示) · [混合精度全测试集验证](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#13-混合精度全测试集验证) · [历史 FP32 与 TensorRT 的 21 段离线对照](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#8-全测试集离线验证)
+
+在 21 段视频的 47,593 个相同输入窗口上，混合精度相对自编 FP32 的引擎平均耗时按组降低 19.98%–25.43%。三组汇总 F1 持平或略升，其中 4 段视频的 F1 略降。引擎计时不含解码、MFE、TF 或预览。
 
 ## 历史全片实测（TensorRT FP16）
 

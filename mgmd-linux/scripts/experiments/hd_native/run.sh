@@ -77,7 +77,7 @@ while IFS=$'\t' read -r name rate leading frames; do
         profile_mfe:=false warmup_frames:=12 < /dev/null > "$stem.log" 2>&1
     if grep -Eq 'Traceback|process has died|CUDA TF failed' "$stem.log"; then tail -35 "$stem.log" >&2; exit 1; fi
     test -s "$MGMD_CAPTURE"
-    if [[ $profile == custom ]]; then grep 'Custom CUDA FP32' "$stem.log"; fi
+    if [[ $profile == custom ]]; then grep -E 'Custom CUDA (FP16/FP32|FP32):' "$stem.log"; fi
     grep -q 'process has finished cleanly' "$stem.log"
     grep "GPU summary: read=$frames " "$stem.log"
     preview_finish

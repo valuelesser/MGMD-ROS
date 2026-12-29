@@ -226,8 +226,9 @@ def main():
             parity = CustomLane(custom, library, width, height, resident, buf_library,
                                 gray_library, morphology_library, warp_diff_library,
                                 ransac_graph, reuse_gray)
-            rospy.loginfo("Custom CUDA FP32: GPU confirmation, device LAD batches of %d",
-                          parity.engine.slots)
+            precision = "FP16/FP32" if parity.engine.precision == "fp16" else "FP32"
+            rospy.loginfo("Custom CUDA %s: GPU confirmation, device LAD batches of %d",
+                          precision, parity.engine.slots)
         elif mode == "parity":
             parity = ParityPipeline(library, width, height, warp_backend, reuse_gray, stack,
                                     buf_library=buf_library, confirm_frames=confirm_frames,

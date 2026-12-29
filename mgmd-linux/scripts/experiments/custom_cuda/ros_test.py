@@ -1,6 +1,7 @@
 """Receive real ROS1 detection messages during unpaced and source-rate playback."""
 import json
 import math
+import os
 from pathlib import Path
 import re
 import signal
@@ -28,7 +29,8 @@ def check(command, work, height, live, limit):
         sub.unregister()
     text = path.read_text()
     summary = re.search(r"GPU summary: read=(\d+) processed=(\d+) skipped=(\d+) detection_frames=(\d+) wall=([\d.]+)s", text)
-    if not summary or "Traceback" in text or "Custom CUDA FP32" not in text:
+    precision = "FP16/FP32" if os.getenv("MGMD_LAD_PRECISION", "fp16") == "fp16" else "FP32"
+    if not summary or "Traceback" in text or f"Custom CUDA {precision}:" not in text:
         raise RuntimeError(text[-3000:])
     read, done, skipped, nonempty = map(int, summary.groups()[:4])
     assert read == limit and done + skipped == limit-2 and (live or not skipped)
@@ -44,7 +46,7 @@ def check(command, work, height, live, limit):
     assert 0 < reused < len(rows)
     if not live and height == 1080 and limit == 1498:
         assert (len(rows), reused) == (1408,1107)
-    result = dict(label=label, read=read, received=done, skipped=skipped, nonempty=nonempty,
+    result = dict(label=label, precision=precision, read=read, received=done, skipped=skipped, nonempty=nonempty,
                   detections=len(rows), reused=reused, fps=done/float(summary.group(5)))
     print(result, flush=True)
     return result

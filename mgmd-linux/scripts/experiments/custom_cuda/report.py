@@ -34,12 +34,15 @@ def report(directory):
         if a["tp"] + a["fn"] != b["tp"] + b["fn"]:
             raise ValueError(f"Different ground truth for {key}")
         rows[key] = row
+    precisions = {row.get("lad_precision", "fp32") for row in rows.values()}
+    if len(precisions) != 1:
+        raise ValueError("Cannot aggregate different LAD precisions")
     totals = {
         "hd_iou_025": summarize([r for r in rows.values() if r["height"] == 1080]),
         "uhd_iou_050": summarize([r for r in rows.values() if r["height"] == 2160 and r["clip"] != "cam3"]),
         "cam3_radius_20": summarize([rows["2160p-cam3"]]),
     }
-    return dict(mode="paired_offline", groups=totals, clips=rows)
+    return dict(mode="paired_offline", lad_precision=precisions.pop(), groups=totals, clips=rows)
 
 
 if __name__ == "__main__":

@@ -23,15 +23,20 @@ def score(annotations, logs, clip, rate, leading, frame_count, profile=None):
     log = stem.with_suffix(".log").read_text()
     assert "process has finished cleanly" in log and "Traceback" not in log, stem
     logged = re.search(r"(?:HD|Native) detection profile=(\w+)", log)
-    assert logged and profile in (None, logged[1]), stem
+    assert logged, stem
+    requested = profile
     profile = logged[1]
+    if profile == "custom" and "Custom CUDA FP16/FP32:" in log:
+        profile = "custom_fp16"
+    assert requested in (None, profile), stem
     mode_markers = {
         "custom": ("MFE experiment=score", "Custom CUDA FP32", "batch=False graph=False"),
+        "custom_fp16": ("MFE experiment=score", "Custom CUDA FP16/FP32:", "batch=False graph=False"),
         "baseline": ("Replay variant=base", "batch=False graph=True", "backend=ort"),
         "optimized": ("Replay variant=tf", "MFE experiment=score", "batch=True graph=True",
                       "LAC TensorRT", "LAD TensorRT", "backend=trt"),
     }
-    if profile != "custom":
+    if profile not in ("custom", "custom_fp16"):
         assert "1 detection lane(s)" in log, stem
     for marker in ("NVDEC",
                    "candidate_min_area=15", *mode_markers[profile]):

@@ -1,6 +1,7 @@
-// FP32 reference engine for the two pinned MGMD exports. All launches share
+// Mixed precision engine for the two pinned MGMD exports. All launches share
 // one stream. Only the kernels inspect actual track and detection counts.
 #include "../lad_tensorrt/crop.cu"
+#include <mma.h>
 
 struct Input {
     const double *boxes;
@@ -183,6 +184,77 @@ extern "C" int convolution(const int *counts, const float *x, const float *w, fl
     else if (stride==1) LAUNCH(3,1,1);
     else LAUNCH(3,2,1);
     #undef LAUNCH
+    return cudaGetLastError();
+}
+
+// One warp owns 32x32 output elements. Stage implicit im2col tiles in half,
+// retaining FP32 for the accumulator, bias, SiLU and inter-layer tensors.
+template<int K, int S, int P>
+__global__ void conv_mixed(const int *counts, const float *x, const half *w,
+                           const float *bias, float *y, int c, int h, int o, int side) {
+    using namespace nvcuda;
+    int id=blockIdx.z;
+    if (id>=counts[1] || counts[3]) return;
+    constexpr int lda=24, ldb=72; // multiples of eight half elements
+    __shared__ __align__(32) half a[64][lda], b[16][ldb];
+    __shared__ __align__(32) float tile[64][64];
+    int tid=threadIdx.x, wm=tid/64*32, wn=(tid/32%2)*32;
+    int m0=blockIdx.y*64, n0=blockIdx.x*64;
+    int depth=c*K*K, area=side*side;
+    x+=id*c*h*h;
+    int pos=n0+tid%64, top=(pos/side)*S-P, left=(pos%side)*S-P;
+    wmma::fragment<wmma::accumulator,16,16,16,float> acc[2][2];
+    #pragma unroll
+    for (int i=0;i<4;i++) wmma::fill_fragment(acc[i/2][i%2],0.f);
+    for (int base=0;base<depth;base+=16) {
+        #pragma unroll
+        for (int j=tid;j<1024;j+=128) {
+            int oc=m0+j/16, q=base+j%16, k=base+j/64;
+            a[j/16][j%16]=(oc<o && q<depth) ? w[oc*depth+q] : __float2half_rn(0.f);
+            int r=top+k/K%K, col=left+k%K;
+            float v=0.f;
+            if (K==1) {
+                if (pos<area && k<depth) v=x[k*area+pos];
+            } else if (pos<area && k<depth && (unsigned)r<h && (unsigned)col<h) {
+                v=x[(k/(K*K)*h+r)*h+col];
+            }
+            b[j/64][j%64]=__float2half_rn(v);
+        }
+        __syncthreads();
+        wmma::fragment<wmma::matrix_a,16,16,16,half,wmma::row_major> af[2];
+        wmma::fragment<wmma::matrix_b,16,16,16,half,wmma::row_major> bf[2];
+        #pragma unroll
+        for (int i=0;i<2;i++) {
+            wmma::load_matrix_sync(af[i],&a[wm+i*16][0],lda);
+            wmma::load_matrix_sync(bf[i],&b[0][wn+i*16],ldb);
+        }
+        #pragma unroll
+        for (int i=0;i<4;i++)
+            wmma::mma_sync(acc[i/2][i%2],af[i/2],bf[i%2],acc[i/2][i%2]);
+        __syncthreads();
+    }
+    #pragma unroll
+    for (int i=0;i<4;i++)
+        wmma::store_matrix_sync(&tile[wm+i/2*16][wn+i%2*16],acc[i/2][i%2],64,wmma::mem_row_major);
+    __syncthreads();
+    for (int row=tid/64;row<64 && m0+row<o;row+=2) {
+        if (pos>=area) break;
+        float v=tile[row][tid%64]+bias[m0+row];
+        y[(id*o+m0+row)*area+pos]=v/(1.f+expf(-v));
+    }
+}
+
+extern "C" int convolution_mixed(const int *counts, const float *x, const half *w,
+                                 const float *bias, float *y, int slots, int c, int h,
+                                 int o, int side, int k, int stride, cudaStream_t s) {
+    dim3 grid((side*side+63)/64,(o+63)/64,slots);
+    #define MIXED(K,S,P) conv_mixed<K,S,P><<<grid,128,0,s>>>(counts,x,w,bias,y,c,h,o,side)
+    if (k==1 && stride==1) MIXED(1,1,0);
+    else if (k==6 && stride==2) MIXED(6,2,2);
+    else if (k==3 && stride==1) MIXED(3,1,1);
+    else if (k==3 && stride==2) MIXED(3,2,1);
+    else return cudaErrorInvalidValue;
+    #undef MIXED
     return cudaGetLastError();
 }
 

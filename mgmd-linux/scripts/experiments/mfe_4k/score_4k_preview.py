@@ -21,7 +21,8 @@ def read_replay(log_dir, name, frame_count):
     stem = log_dir / f"{name}-live"
     log = stem.with_suffix(".log").read_text()
     assert "Traceback" not in log and "process has finished cleanly" in log, stem
-    custom = "Custom CUDA FP32" in log
+    mixed = "Custom CUDA FP16/FP32:" in log
+    custom = mixed or "Custom CUDA FP32" in log
     markers = ("NVDEC", "batch=False graph=False") if custom else ("Replay variant=tf", "LAC TensorRT")
     for marker in ("MFE experiment=score", "candidate_min_area=60", *markers):
         assert marker in log, (stem, marker)
@@ -39,7 +40,7 @@ def read_replay(log_dir, name, frame_count):
     assert preview["detector_windows"] == processed and preview["detector_skipped"] == skipped
     assert preview["frames_encoded"] + preview["preview_waiting_replaced"] == processed + skipped
     latency = json.loads(log.split("GPU frame latency (ms): ")[1].splitlines()[0])
-    replay = dict(profile="custom" if custom else "tensorrt",
+    replay = dict(profile="custom_fp16" if mixed else "custom" if custom else "tensorrt",
                   source_frames=read, center_windows=read - 2, processed=processed, skipped=skipped,
                 seconds=seconds, detection_fps=processed / seconds,
                 source_to_detection_ms=latency["source_to_detection"],

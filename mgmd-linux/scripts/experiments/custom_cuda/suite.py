@@ -69,7 +69,7 @@ def score(name, hd, n, outputs):
 
 
 @torch.inference_mode()
-def run(runtime, work, hd, names):
+def run(runtime, work, hd, names, pair_fp32=False):
     width, height = (1920, 1080) if hd else (3840, 2160)
     lib = runtime/"project/lib"
     ops = ResidentOps(str(lib/"mgmd-all-in-gpu.so"), True)
@@ -83,12 +83,19 @@ def run(runtime, work, hd, names):
     pipe.mfe.resident_regions = ops, tracker.det_capacity
     pipe.mfe.buf_ccl = BufCcl(str(lib/"mgmd-buf-ccl.so"), width, height, stream)
     engine = Engine(work/"engine.so", ops, height, width)
+    if pair_fp32 and engine.precision != "fp16":
+        raise ValueError("Use fp16 for the paired comparison")
+    fp32 = Engine(work/"engine.so", ops, height, width, precision="fp32") if pair_fp32 else None
     for name, video, skip, n in clips(hd):
         if names and name not in names:
             continue
         label = f"{height}p-{name}"
         print("START", label, n, flush=True)
-        outputs = {"custom": {}, "trt": {}}
+        baseline_key = "fp32" if fp32 else "trt"
+        outputs = {"custom": {}, baseline_key: {}}
+        if fp32:
+            fp32.prev.zero_()
+        baseline_times = []
         tracker.reset()
         pipe.mfe.clear_gray_cache()
         engine.prev.zero_()
@@ -117,20 +124,33 @@ def run(runtime, work, hd, names):
                 assert not status, (label, i, status)
                 elapsed.append(start.elapsed_time(stop))
                 got = packet[1:rows+1,:6]
-                _, baseline = reference(pipe, state, center.image, tf, center.seq)
+                if fp32:
+                    first = stream.record_event(torch.cuda.Event(enable_timing=True))
+                    other = fp32.step(center.image, tf, center.seq)
+                    last = stream.record_event(torch.cuda.Event(enable_timing=True))
+                    other = other.cpu().numpy()
+                    assert other[0,5] == 0 and other[0,0] == packet[0,0] == center.seq
+                    baseline = other[1:1+int(other[0,1]), :6]
+                    baseline_times.append(first.elapsed_time(last))
+                else:
+                    _, baseline = reference(pipe, state, center.image, tf, center.seq)
                 different += int(not np.array_equal(got[:,[0,1,2,3,5]], baseline[:,[0,1,2,3,5]]))
                 outputs["custom"][i] = got[:,:4].tolist()
-                outputs["trt"][i] = baseline[:,:4].tolist()
+                outputs[baseline_key][i] = baseline[:,:4].tolist()
                 peak = max(peak, active)
                 extra += int(active > engine.slots)
                 reused += reuse
                 if i % 500 == 0:
                     print(label, i, round(time.perf_counter()-begin, 1), flush=True)
         assert len(elapsed) == n-2
-        result = dict(clip=name, height=height, windows=n-2, slots=engine.slots,
+        result = dict(clip=name, height=height, windows=n-2, slots=engine.slots, lad_precision=engine.precision,
                       max_lad=peak, multi_batch_windows=extra, reused=reused,
                       xyxy_or_id_differences=different, mean_ms=float(np.mean(elapsed[2:])),
                       p95_ms=float(np.percentile(elapsed[2:],95)), scores=score(name, hd, n, outputs))
+        if fp32:
+            result["fp32_mean_ms"] = float(np.mean(baseline_times[2:]))
+            result["fp32_p95_ms"] = float(np.percentile(baseline_times[2:],95))
+            label += "-mixed-vs-fp32"
         (work/(label+".json")).write_text(json.dumps(result, indent=2)+"\n")
         print("FINISH", label, round(time.perf_counter()-begin,1), result["scores"], flush=True)
 
@@ -141,9 +161,10 @@ if __name__ == "__main__":
     args.add_argument("work", type=Path)
     args.add_argument("resolution", choices=["hd", "4k"])
     args.add_argument("names", nargs="*")
+    args.add_argument("--pair-fp32", action="store_true")
     options = args.parse_args()
     hd = options.resolution == "hd"
     if not __debug__ or set(options.names)-{row[0] for row in clips(hd)}:
         args.error("Unknown clip or disabled assertions")
     with torch.cuda.stream(torch.cuda.Stream()):
-        run(options.runtime, options.work, hd, options.names)
+        run(options.runtime, options.work, hd, options.names, options.pair_fp32)

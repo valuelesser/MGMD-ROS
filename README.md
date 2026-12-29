@@ -1,5 +1,7 @@
 # MGMD 小型无人机检测与跟踪
 
+> 本分支 `exp/custom-cuda-fp16` 试验 LAD 混合精度。工作站可用 `./preview.ps1 4K phantom70 -Stage /home/valuelesser/mgmd-demo-fp16` 指向独立部署。省略 `-Stage` 仍使用主线部署。详见[实现和实测](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#11-lad-混合精度实验)。
+
 本项目复现论文 *Motion-Guided Small MAV Detection in Complex and Non-Planar Scenes*（arXiv:2410.10527v1），利用连续视频帧中的相对运动发现小型无人机，再通过轨迹过滤和局部检测确定目标位置。项目支持 **1080p 和 4K 原分辨率 GPU 检测**、ROS1 视频回放及离线评测。
 
 **主分支采用方案 C（自定义 CUDA FP32）。** 1080p、4K 和 ROS GPU 回放共用这一后端。设备端按有效数筛选候选，执行 LAC 和 LAD，并复用连续三帧确认的轨迹。CPU 仍负责加载权重、提交窗口、ROS 通信与预览控制。

@@ -1,6 +1,7 @@
-"""Default FP32 backend. ONNX describes weights/topology at setup only."""
+"""LAD mixed precision backend. ONNX describes weights/topology at setup only."""
 import ctypes as C
 import hashlib
+import os
 import weakref
 
 import numpy as np
@@ -45,13 +46,18 @@ def invoke(fn, *args):
 class Engine:
     """One ordered CUDA stream. Returned buffers remain valid until the next replay."""
 
-    def __init__(self, library, ops, height, width, capacity=3072, slots=2, split_timing=False):
+    def __init__(self, library, ops, height, width, capacity=3072, slots=2, split_timing=False, precision=None):
         if min(height, width) < 320 or not 1 <= slots <= capacity <= 3072:
             raise ValueError("Unsupported frame or capacity")
         self.stream = torch.cuda.current_stream()
         self.lib = lib = C.CDLL(str(library))
         lib.prepare.argtypes = [Input, Batch, P, I, I, C.c_size_t, P, P]
         lib.convolution.argtypes = [P]*4 + [I]*8 + [P]
+        self.precision = os.environ.get("MGMD_LAD_PRECISION", "fp16") if precision is None else precision
+        if self.precision not in ("fp16", "fp32"):
+            raise ValueError("MGMD_LAD_PRECISION must be fp16 or fp32")
+        if self.precision == "fp16":
+            lib.convolution_mixed.argtypes = [P]*5 + [I]*7 + [P]
         lib.transform.argtypes = [I] + [P]*4 + [I]*5 + [P]
         lib.decode.argtypes = [P]*4 + [I]*3 + [P]
         lib.finish.argtypes = [Input, Batch, P, P, P]
@@ -75,7 +81,12 @@ class Engine:
         for node in self.nodes:
             if node.op_type == "Conv":
                 w, bias = (params[i] for i in node.input[1:])
-                self.weights[node.output[0]] = (upload(w, bias), w.shape)
+                if self.precision == "fp16" and w.shape[0] != 18:
+                    # Only the non-head convolutions have a fused SiLU.
+                    tensors = (upload(w).half(), upload(bias))
+                else:
+                    tensors = (upload(w, bias),)
+                self.weights[node.output[0]] = (tensors, w.shape)
             elif node.op_type == "Constant":
                 value = numpy_helper.to_array(node.attribute[0].t)
                 if value.ndim == 5 and value.min() > 0:
@@ -137,13 +148,16 @@ class Engine:
             x = values[node.input[0]]
             slots, c, h, _ = x.shape
             if op == "Conv":
-                w, (o, channels, k, _) = self.weights[out]
+                tensors, (o, channels, k, _) = self.weights[out]
                 assert channels == c
                 stride = next(a.ints[0] for a in node.attribute if a.name == "strides")
                 side = h // stride
                 y = x.new_empty(slots, o, side, side)
-                self.plan.append((self.lib.convolution, self.counts, x, w, y, slots, c, h, o,
-                                  side, k, stride, int(o != 18)))
+                args = (self.counts, x, *tensors, y, slots, c, h, o, side, k, stride)
+                if len(tensors) == 2:
+                    self.plan.append((self.lib.convolution_mixed, *args))
+                else:
+                    self.plan.append((self.lib.convolution, *args, int(o != 18)))
                 if o == 18:
                     self.plan.append((self.lib.decode, self.counts, y, self.anchors[side], self.raw,
                                       slots, side, start))

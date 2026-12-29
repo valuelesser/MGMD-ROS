@@ -1,6 +1,8 @@
 # 方案 C · 自定义 CUDA 推理和轨迹复用
 
-`spec_version: 0.3.0` · `SPEC-ROS: 2.4.47` · 2026-12-29 · `master` · 实验快照 `exp/custom-cuda-inference`（`c273d5f`）
+`spec_version: 0.4.0` · `SPEC-ROS: 2.4.48` · 2026-12-29 · `exp/custom-cuda-fp16` · 主线基准 `0cf12f2`
+
+当前实验分支默认运行 §11 混合精度。§10 描述主分支 FP32 基准，早期实验保留在 `exp/custom-cuda-inference`（`c273d5f`）。
 
 主分支的 1080p、4K 与 ROS GPU 回放默认使用方案 C。TF 数量、候选分流、LAC 和 LAD 推理、轨迹确认与复用留在显存。现行运行和验收见 §10，历史结果见 §7–9。相关记录见 [GPU 常驻计算实验](SPEC-ALL-IN-GPU.md) 和 [ROS 规格 §36](SPEC-ROS.md#36-自定义-cuda-推理实验2026-12-29)。
 
@@ -75,6 +77,7 @@ CUDA 事件剔除前两窗后，1494 窗 step 平均 14.80 ms、P95 34.18 ms。�
 | 0.1.0 | 2026-12-29 | 548ab1b | 首次实现自编 CUDA 推理和显存确认状态，验证动态筛选能否脱离主机计数 | A1–A6，A5/A6 未通过，未切换默认后端 |
 | 0.2.0 | 2026-12-29 | 基于 548ab1b | 定位 LAC 边界差异，GPU 自主续批，调整卷积计算分块，增加跨片验证及 ROS 显式接入 | A1–A6、§7–9，保留 FP32 判定 |
 | 0.3.0 | 2026-12-29 | 基于 b95e563 | 按用户决定统一 GPU 回放后端，隔离旧对照，补齐评分与部署脚本 | §10、RD-15。保留原 A5/A6 结论 |
+| 0.4.0 | 2026-12-29 | 基于 0cf12f2 | 验证 57 层 LAD 卷积采用 FP16 操作数的收益和误差 | §11、RD-16、A1–A6。原 FP32 数值等价条件未通过 |
 
 ## 7. 定位、续批和卷积
 
@@ -195,3 +198,50 @@ phantom30 真实 ROS 订阅关闭预览，读入 1498 帧。1080p 不限速和�
 | 方案 C FP32 | 28.22 | 78 | 10.10 / 16.08 | 2.86 / 8.34 | 2.26 / 5.16 | 7.16 / 22.61 | 69.86% |
 
 LAD 均值增加 5.36 ms，MFE 增加 2.36 ms。源帧间隔约 33.37 ms，耗时较长的窗口影响实时覆盖。两次运行实际处理的窗口集合、内核、批次和精度都有差别，不能把全部差异归因于 FP32。§8 的同片离线结果中有 156 个窗口需要多批，两个实现完整处理时 F1 同为 71.56%。下一步可单独验证 LAD 卷积的 FP16 输入与权重、FP32 累加，保留 FP32 的分类、解码和阈值判断。该方案尚未实测。
+
+## 11. LAD 混合精度实验
+
+仅在实验分支替换 LAD 的 57 层带 SiLU 卷积。权重在初始化转换为 FP16，输入在装入共享内存时转换为 FP16。每块 4 个 warp 计算 64×64 输出，WMMA 使用 FP32 累加。偏置、SiLU、层间缓冲、三个检测头、解码与 NMS 仍为 FP32。LAC、TF、确认、复用、设备续批和 ROS 调度均不变。选择精度发生在 CUDA Graph 捕获前。使用旧版库时需要重新编译。
+
+### 11.1 复现
+
+按 §10 在独立目录部署本分支，环境同 §3。工作站使用 `~/mgmd-demo-fp16`，`~/mgmd-demo` 仅为离线 TensorRT 对照提供依赖。主线的 Windows 入口仍指向 FP32 部署。可用 `./preview.ps1 4K phantom70 -Stage /home/valuelesser/mgmd-demo-fp16` 运行实验副本。容器内命令如下，复跑不同精度前分开保存输出。
+
+```bash
+cd ~/mgmd-demo-fp16
+source project/scripts/showcase_env.sh
+export MGMD_LAD_PRECISION=fp16
+python3 project/scripts/experiments/custom_cuda/check_mixed.py "$PWD/project/lib"
+MGMD_RUNTIME="$HOME/mgmd-demo" bash project/scripts/experiments/custom_cuda/run.sh pair
+for prec in fp16 fp32; do
+    export MGMD_LAD_PRECISION=$prec
+    MGMD_RUNTIME="$HOME/mgmd-demo" bash project/scripts/experiments/custom_cuda/run.sh --windows 1496
+    bash project/scripts/experiments/mfe_4k/run_4k.sh "$PWD" 70
+    mkdir -p "$prec"
+    cp logs/phantom70-live* "$prec/"
+done
+```
+
+两种精度的 ROS 日志分别含 `Custom CUDA FP16/FP32`、`Custom CUDA FP32`。回放评分和离线汇总区分精度，避免合并不同精度的片段。
+
+### 11.2 验收
+
+[原始测试摘要](../outputs/tables/custom_cuda_mixed_20261229.json)。RTX 3050 Laptop，sm_86，CUDA 12.1，PyTorch 2.4.1+cu121。使用 `cuobjdump --dump-sass` 在编译库内确认 `HMMA.16816.F32`。独立逐层测试以随机输入和真实权重作对照，先舍入到 FP16 再以 PyTorch FP32 卷积计算，关闭 TF32。57 层共 26 种形状，覆盖 0、1、2 个有效槽位，检查无效输出未写入。最大绝对差 0.00013733，通过 `atol=1e-4, rtol=1e-4` 的联合比较。
+
+按 §4 在 phantom30 的 1496 窗上复测。混合精度累计 112601 条 TF 轨迹、1880 个 LAD 输入，峰值 7，输出 1408 行、复用 1107 行。状态与越界用例通过。主机探针阳性对照有效，step 内只拦截到 5984 次 D2D。A3 按原 FP32 严格限值未通过。对照 ORT CPU 时，2022 条 LAC 的分类一致，35 条抽检 LAD 输入中原始候选 xywh 最大差 1.380 像素，概率最大差 0.002067 以内。混合精度验证保留有限性、分类与状态断言，单独报告原 FP32 限值的结果，不能将脚本正常退出解释为 FP32 数值等价。
+
+混合精度与同窗 TensorRT 比较有 24 窗存在结构差异，F1 为 82.9319% 和 82.9604%，A5、A6 未通过。单独重跑自编 FP32 得到 112550 条 TF 轨迹，说明这两次独立运行输入已不同。使用 `pair` 模式在同一次解码和 TF 输出上比较自编的两种精度，分别维护确认状态。每窗先执行混合精度，再执行 FP32。两者只计 `Engine.step`，去掉头两个窗口的计时，精度覆盖全部窗口。新命令封装本轮直接调用的两条 `suite.py --pair-fp32` 测试，输出文件后缀为 `-mixed-vs-fp32.json`。
+
+| 同输入片源 | 窗口 | 混合精度均值 / P95（ms） | FP32 均值 / P95（ms） | 框或 ID 有差异的窗口 | 两种精度 TP / FP / FN | 两种精度 F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| 1080p phantom30 | 1496 | 6.86 / 16.12 | 8.99 / 21.43 | 3 | 1205 / 203 / 293 | 82.9319% |
+| 4K phantom70 | 1347 | 6.95 / 18.29 | 8.58 / 22.93 | 1 | 882 / 236 / 465 | 71.5619% |
+
+4K phantom70 的 NVENC/Qt 实播对照各一轮，均读取 1349 帧。先运行混合精度，再运行 FP32，保留原有调度和计时。两次处理的窗口不同，实播结果不用于推断纯数值误差。
+
+| 精度 | LAD 均值 / P95（ms） | 检测 FPS | 处理 / 跳窗 | 全时间轴 F1 |
+|---|---:|---:|---:|---:|
+| 混合精度 | 5.47 / 17.21 | 28.99 | 1304 / 43 | 71.2003% |
+| FP32 | 7.16 / 23.39 | 28.20 | 1268 / 79 | 71.2077% |
+
+以上只验证两个片源，未重跑 21 段、Cam3、完整 ROS 订阅和所有容量的极限时延。主分支及其默认部署保持 FP32。

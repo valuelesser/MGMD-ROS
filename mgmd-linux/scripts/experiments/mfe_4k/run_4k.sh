@@ -72,7 +72,7 @@ for clip in "${clips[@]}"; do
     roslaunch -p "$MGMD_REPLAY_PORT" mav_tracker_nodes custom_capture.launch \
         "video:=$video" "rate:=$MGMD_REPLAY_RATE" realtime:=true preview:=false rqt:=false \
         profile_mfe:=false warmup_frames:=12 > "$stem.log" 2>&1
-    grep 'Custom CUDA FP32' "$stem.log"
+    grep -E 'Custom CUDA (FP16/FP32|FP32):' "$stem.log"
     grep 'GPU summary:' "$stem.log"
     grep -q 'process has finished cleanly' "$stem.log"
     test -s "$MGMD_CAPTURE"

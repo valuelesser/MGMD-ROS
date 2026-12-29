@@ -38,6 +38,12 @@ export LAD_TRT_ENGINE_DIR="$work/engines"
 mkdir "$work/engines"
 cp "$runtime"/engines/fp16-o1-*.plan "$work/engines/"
 build ../lad_tensorrt/crop
+if [[ ${1:-} == pair ]]; then
+    export MGMD_LAD_PRECISION=fp16
+    python3 suite.py "$runtime" "$work" hd phantom30 --pair-fp32
+    python3 suite.py "$runtime" "$work" 4k phantom70 --pair-fp32
+    exit 0
+fi
 if [[ ${1:-} == suite ]]; then
     shift
     for resolution in hd 4k; do

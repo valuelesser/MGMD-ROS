@@ -1,8 +1,6 @@
 # MGMD GPU 视频检测部署与评测
 
-主分支的 1080p、4K 和 ROS GPU 回放默认使用方案 C 的 LAD 混合精度推理。查看[21 段同输入对照、ROS 订阅与双分辨率实播](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#13-混合精度全测试集验证)。下表保留切换前的全片成绩。
-
-## 历史全片评测（TensorRT FP16）
+## 全片评测
 
 | 数据集 | P | R | F1 | 实际检测 FPS | 跳窗 / 中心窗 |
 |---|---:|---:|---:|---:|---:|
@@ -12,15 +10,13 @@
 
 表中沿用 2026-12-21 的 1080p 和 12-18 的 4K 全片记录。ARD-MAV 按全时间轴评分，1080p 使用 IoU ≥ 0.25，4K 使用 IoU ≥ 0.50，跳窗中的标注计为漏检，累计 TP、FP、FN 后计算指标。Cam3 只有中心点标注，此处选 20 px 半径，历史测试按平均 21.237426 Hz 回放。检测 FPS 为处理窗口数除以检测用时，播放器可继续显示跳窗帧。
 
-历史评测中，两种分辨率均保留原图检测，采用 NVDEC、MFE `score`、TF 稀疏行筛选、直接裁剪、TensorRT FP16、LAD 批处理与 CUDA Graph。单检测流按各片节拍运行，候选最小面积分别为 15 和 60 平方像素。上述历史评测的 4K 查看器使用 1280×720 画布。当前主分支用 ffprobe 读取源尺寸和逐帧时间戳，NVENC 和 Qt 解码保留源分辨率，首帧到达后窗口居中显示，默认最多占可用宽高的三分之二，按 F11 切换全屏。
+两种分辨率均保留原图检测，采用 NVDEC、MFE `score`、TF 稀疏行筛选、直接裁剪、TensorRT FP16、LAD 批处理与 CUDA Graph。单检测流按各片节拍运行，候选最小面积分别为 15 和 60 平方像素。上述历史评测的 4K 查看器使用 1280×720 画布。当前主分支用 ffprobe 读取源尺寸和逐帧时间戳，NVENC 和 Qt 解码保留源分辨率，首帧到达后窗口居中显示，默认最多占可用宽高的三分之二，按 F11 切换全屏。
 
 2026-12-26 从干净副本回放 phantom70 的两种分辨率，各读入 1,349 帧，实测检测速度分别为 29.92 和 29.89 FPS。退出后查看器和预览管道均已清理。另用原日志复核 1080p 三段对照和十五段全量评分。[本次验收 JSON](mgmd-linux/outputs/tables/release_smoke_20261226.json)
 
 ## 在当前工作站部署
 
-本机主目录为 `/home/valuelesser/mgmd-demo-fp16`，旧版 `mgmd-demo-cuda`（FP32）与 `mgmd-demo`（TensorRT） 保留供对照。以下命令在独立目录复现。需要 Docker Desktop、WSLg、ROS Noetic、CUDA 12.1、CUDA 版 OpenCV、PyTorch、onnx、视频和标注挂载。模型目录由 `mgmd/config.py` 的 `WEIGHTS_DIR` 决定，需提供原始 `lac.onnx` 和 `yolov5s_GLAD-crop.onnx`，启动时校验哈希。
-
-在仓库根目录打开 PowerShell。`$assets` 提供已有基础 CUDA 库和 NVENC 头文件，部署脚本重编预览、方案 C、稀疏 TF 与 MFE 算子。默认推理无需 TensorRT 包和引擎。若旧资产齐全，部署时会保留比较所需的依赖。
+在仓库根目录打开 PowerShell。使用已配置的 Docker Desktop、WSLg、ROS Noetic、CUDA 12.1 和 TensorRT 10.7。需要已有容器、挂载的视频及标注、GPU 运行库和引擎。`$assets` 指向本机已构建的运行目录，脚本从中复用依赖并重新编译预览模块。环境细节见 [4K 部署说明](mgmd-linux/docs/MGMD-4K-PROGRESS.md#在当前工作站部署)。
 
 ```powershell
 # 显示容器共享主容器的网络，需按顺序启动
@@ -41,9 +37,7 @@ docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$stage/mgmd-
 
 ## 回放与评分
 
-重新打开 PowerShell 时，先按上面的顺序启动两个容器，再将部署时输出的 `Ready` 目录赋给 `$stage`，然后执行下面的命令。默认日志应有 `Custom CUDA FP16/FP32` 和 `MFE experiment=score`。请勿把 `-Stage` 指向历史脚本目录来验证新版。
-
-升级时需重新编译含 `convolution_mixed` 的 CUDA 库。默认无需指定精度。如需同版 FP32 对照，在容器内运行回放前设置 `MGMD_LAD_PRECISION=fp32`，对照结束后用 `unset MGMD_LAD_PRECISION` 恢复默认并重新启动回放。
+重新打开 PowerShell 时，先按上面的顺序启动两个容器，再将部署时输出的 `Ready` 目录赋给 `$stage`，然后执行下面的命令。
 
 ```powershell
 $hd = "$stage/project/scripts/experiments/hd_native"

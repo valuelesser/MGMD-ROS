@@ -5,15 +5,14 @@ import os
 from pathlib import Path
 
 import cuda_pipeline_node as node
+from scripts.experiments.lad_tensorrt.bench_lad_trt import configure_replay
 
 
 def main():
-    profile = os.environ.get("MGMD_HD_PROFILE", "custom")
-    print(f"Native detection profile={profile}", flush=True)
-    if profile != "custom":
-        from scripts.experiments.lad_tensorrt.bench_lad_trt import configure_replay
-        backend, variant = {"baseline": ("ort", "base"), "optimized": ("trt", "tf")}[profile]
-        configure_replay(backend, variant, min_area=15)
+    profile = os.environ["MGMD_HD_PROFILE"]
+    print(f"HD detection profile={profile}", flush=True)
+    backend, variant = {"baseline": ("ort", "base"), "optimized": ("trt", "tf")}[profile]
+    configure_replay(backend, variant, min_area=15)
     rows = []
     build = node.build_detection_array
 

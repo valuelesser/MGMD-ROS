@@ -2,7 +2,7 @@
 
 > 1080p 和 4K 共用的 NVENC 异步预览及全片评分见 [交付说明](../DELIVERY.md#回放与评分)。下文介绍 Windows 原生播放器和 ROS 展示入口。
 
-默认单流回放 `phantom30.mp4`。ROS 发布带轨迹 ID 的检测框和原尺寸 1920×1080 BGR 图像，HUD 显示实际处理 FPS、跳过窗口数、各阶段均值及 MFE 分项。默认开启 LAC、LAD 和三帧确认后的模型跳过。MFE 默认开启 RANSAC CUDA Graph、融合灰度、二值形态学及融合 warp、差分和阈值，LAC 保留 FP32，LAD 默认使用 FP16 输入和权重、FP32 累加，每批处理两个候选。
+默认单流回放 `phantom30.mp4`。ROS 发布带轨迹 ID 的检测框和原尺寸 1920×1080 BGR 图像，HUD 显示实际处理 FPS、跳过窗口数、各阶段均值及 MFE 分项。默认开启 LAC、LAD 和三帧确认后的模型跳过。MFE 默认开启 RANSAC CUDA Graph、融合灰度、二值形态学及融合 warp、差分和阈值，GPU 常驻 LAD 默认开启单候选 CUDA Graph。
 
 ## Windows 一键展示
 
@@ -22,17 +22,17 @@
 .\mgmd-linux\scripts\showcase_wslg.ps1 -Video /data/videos/phantom70.mp4
 ```
 
-旧的 `showcase.ps1` 仍可用作 Windows FFplay 对照，要求输入为 1920×1080，并且 Windows PATH 中有 `ffplay.exe`。关闭模型、停用确认、双流、旧 LAD 图和关闭 GPU 优化仅用于旧实现对照，需显式指定 `legacy_comparison:=true`。
+旧的 `showcase.ps1` 仍可用作 Windows FFplay 对照，要求输入为 1920×1080，并且 Windows PATH 中有 `ffplay.exe`。下面是该入口的实验参数示例。
 
 ```powershell
 # 单流，两级模型每次都运行
-pwsh -File .\mgmd-linux\scripts\showcase.ps1 legacy_comparison:=true skip_confirmed:=false
+pwsh -File .\mgmd-linux\scripts\showcase.ps1 skip_confirmed:=false
 # 只用 LAC 筛选 TF 框
-pwsh -File .\mgmd-linux\scripts\showcase.ps1 legacy_comparison:=true enable_lad:=false
+pwsh -File .\mgmd-linux\scripts\showcase.ps1 enable_lad:=false
 # 直接用 LAD 处理 TF 候选
-pwsh -File .\mgmd-linux\scripts\showcase.ps1 legacy_comparison:=true enable_lac:=false
+pwsh -File .\mgmd-linux\scripts\showcase.ps1 enable_lac:=false
 # 查看 MFE + TF 的输出
-pwsh -File .\mgmd-linux\scripts\showcase.ps1 legacy_comparison:=true enable_lac:=false enable_lad:=false
+pwsh -File .\mgmd-linux\scripts\showcase.ps1 enable_lac:=false enable_lad:=false
 ```
 
 ## ROS 入口与参数
@@ -41,7 +41,7 @@ pwsh -File .\mgmd-linux\scripts\showcase.ps1 legacy_comparison:=true enable_lac:
 
 ```powershell
 docker start mgmd-ros mgmd-ros-display
-docker exec -u valuelesser -e DISPLAY=127.0.0.1:47 -e QT_X11_NO_MITSHM=1 -e ROS_MASTER_URI=http://127.0.0.1:11841 -e ROS_IP=127.0.0.1 mgmd-ros bash -lc 'source ~/mgmd-demo-fp16/project/scripts/showcase_env.sh && exec roslaunch -p 11841 mav_tracker_nodes showcase.launch'
+docker exec -u valuelesser -e DISPLAY=127.0.0.1:47 -e QT_X11_NO_MITSHM=1 -e ROS_MASTER_URI=http://127.0.0.1:11841 -e ROS_IP=127.0.0.1 mgmd-ros bash -lc 'source ~/mgmd-showcase/mgmd-linux/scripts/showcase_env.sh && exec roslaunch -p 11841 mav_tracker_nodes showcase.launch'
 ```
 
 轻量 Qt 与全屏 rqt 的初步试跑记录见 [WSLg 测量摘要](outputs/tables/wslg_preview_20261207.json)。
@@ -52,10 +52,10 @@ docker exec -u valuelesser -e DISPLAY=127.0.0.1:47 -e QT_X11_NO_MITSHM=1 -e ROS_
 
 ```bash
 # 在 mgmd-ros 内，以 valuelesser 运行
-source ~/mgmd-demo-fp16/project/scripts/showcase_env.sh
+source ~/mgmd-showcase/mgmd-linux/scripts/showcase_env.sh
 roslaunch mav_tracker_nodes showcase.launch
 # 例如，关闭复用并更换视频与源帧率
-roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate:=25 legacy_comparison:=true skip_confirmed:=false
+roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate:=25 skip_confirmed:=false
 ```
 
 | 参数 | 默认 | 对展示的影响 |
@@ -65,11 +65,11 @@ roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate
 | `dual_stream` | false | 单流在一条计算流上处理灰度、MFE、TF 和模型。传 true 切换为共享有序 TF 的双流 |
 | `viewer`、`rqt` | qt、true | 选择轻量 Qt 或 rqt。传 `rqt:=false` 可关闭容器内查看器 |
 | `gpu_optimizations` | true | 同时启用五项优化和对应的 GPU 常驻、LAD 拆头默认值。传 false 可恢复此前的默认计算路径 |
-| `cuda_library_dir` | `MGMD_GPU_LIBRARY_DIR` 或 `/tmp` | 基础算子、稀疏 TF、MFE 和自编推理的 CUDA 动态库所在目录 |
+| `cuda_library_dir` | `MGMD_GPU_LIBRARY_DIR` 或 `/tmp` | 三个默认 CUDA 动态库所在目录 |
 | `resident_library` | `mgmd-all-in-gpu.so` | GPU 常驻 CUDA 库，启用设备计数、GPU 确认缓存及 GPU NMS |
 | `resident_split_head` | true | 启用 GPU 常驻路径时，使用拆分的 LAD 输出头 |
 | `lad_batch` | false | GPU 常驻 LAD 按当前视频窗口的实际候选数提交批次，单批最多 4 个 |
-| `lad_graph` | false | 此开关只控制旧实现的单候选图，方案 C 内部自行提交和续批 |
+| `lad_graph` | GPU 常驻 LAD 开启时为 true | GPU 常驻 LAD 对单候选推理及后处理重放 CUDA Graph |
 | `skip_confirmed` | true | 同一 ID 在三个连续源帧都有 LAD 检出后，后续可用当前 TF 框和最近一次 LAD 置信度。仅当两级模型都开启时生效；false 让所有 TF 候选继续走启用的模型 |
 | `video`、`rate` | `/data/videos/phantom30.mp4`、29.97002997 Hz | 填容器内视频路径及该视频源帧率；rate 控制播放节拍 |
 | `decoder_leading_frames` | 默认视频 25，其他路径 0 | 对齐此前 phantom30 的测试区间；填 0 可从解码器第一帧开始 |
@@ -85,21 +85,27 @@ roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate
 |---|---|
 | 解码与 MFE | OpenCV cudacodec 用 NVDEC 解码，BGR 图像在显存中直接交给 PyTorch。相邻三帧窗口共享按帧号缓存的灰度图。透视坐标在 GPU 计算，OpenCV CUDA remap 执行采样，移除了 warp 后的显式流同步。 |
 | 连通域与 TF | 每条计算流独立运行 BUF 连通域，消除了该路径的共享锁。TF 的卡尔曼预测和匹配在 GPU 上运行，按窗口顺序更新同一份轨迹状态。 |
-| 模型与轨迹复用 | 单流执行方案 C 混合精度推理。已连续三帧确认的轨迹复用当前 TF 框和历史置信度。 |
+| 双流与模型 | 空闲的计算流可以接下一窗口，ROS 按序发布。LAC、LAD 使用绑定到对应 CUDA 流的 ONNX Runtime 会话。三帧确认后可省去该轨迹的两级推理。 |
 | 启动与预览 | 正式回放前用 12 个窗口预热，随后重置跟踪器和灰度缓存并重放这些帧。GPU 合成框和透明 HUD，最后下载到主机并发布 ROS 图像。 |
 
 同一台 RTX 3050 Laptop、同一 1080p 视频和 Windows FFplay 环境下，此前完整回放的双流 / 单流分别达到 **22.68 / 18.70 处理 FPS**，源帧到发布的 P95 为 **193.69 / 150.44 ms**。双流让更多窗口并行完成，也会因 GPU 竞争拉长单个窗口的 MFE 耗时。这两组均开启两级模型与三帧复用。关闭模型会改变检测语义，各模式的识别精度尚未统一评测。2026-11-24 将 RANSAC 的 FP64 尺度常量移到各计算流初始化阶段，去除每次拟合的同步复制。CUDA Graph 的结果来自独立诊断实验。[完整对照与实验条件](docs/SPEC-PERF-CONFIRMED-SINGLE-STREAM.md)
 
 ## 在当前 Docker 环境重新部署此分支
 
-按[工作站部署步骤](../DELIVERY.md#在当前工作站部署)准备完整工程。三个 Windows 展示脚本从 `~/mgmd-demo-fp16/project` 启动。使用独立部署目录时，在容器内从对应目录加载 `scripts/showcase_env.sh` 后直接运行上述 ROS 命令。ROS 图像预览另需已有的 `/tmp/mgmd-cuda-preview.so`。
+源码位于 Windows 工作树，容器使用独立的运行副本。更新分支后，从仓库根目录执行以下 PowerShell 命令。容器使用现有 Noetic 消息工作区、CUDA 版 OpenCV、TF/BUF/HUD 动态库和 ONNX 权重。动态库的构建命令见 [GPU 环境规格](docs/SPEC-PERF-GPU.md)。
 
-需要重编全部 GPU 库时，在部署副本中执行以下命令。默认架构为 `sm_86`，可用 `MGMD_CUDA_ARCH` 指定其他架构。
+```powershell
+$bundle = Join-Path $env:TEMP 'mgmd-showcase.tgz'
+tar -czf $bundle -C mgmd-linux mgmd mgmd_onnx ros1_ws/src/mav_tracker scripts/showcase_env.sh scripts/build_cuda_preview.sh scripts/build_cuda_replay.sh
+docker cp $bundle mgmd-ros:/tmp/mgmd-showcase.tgz
+docker exec -u valuelesser mgmd-ros bash -c 'set -e; d="$HOME/mgmd-showcase/mgmd-linux"; mkdir -p "$d"; cd "$d"; tar xzf /tmp/mgmd-showcase.tgz; sed -i "s/\r$//" scripts/*.sh ros1_ws/src/mav_tracker/mav_tracker_nodes/scripts/*.py; chmod +x ros1_ws/src/mav_tracker/mav_tracker_nodes/scripts/*.py'
+```
+
+在容器运行目录构建跟踪配对、BUF 连通域、GPU 常驻算子、融合灰度和运动掩膜所需的五个 CUDA 库。构建默认使用 `sm_86`，适用于 RTX 3050 Laptop GPU。可用 `MGMD_CUDA_ARCH` 指定其他架构，或设置 `MGMD_GPU_LIBRARY_DIR` 指定构建及运行目录。
 
 ```bash
-cd ~/mgmd-demo-fp16/project
-MGMD_GPU_LIBRARY_DIR="$PWD/lib" bash scripts/build_cuda_replay.sh
-bash scripts/build_cuda_preview.sh /tmp/mgmd-cuda-preview.so
+cd ~/mgmd-showcase/mgmd-linux
+bash scripts/build_cuda_replay.sh
 ```
 
 如果从 Windows 启动时使用了自定义容器库目录，把同一路径传给 `showcase.ps1` 的 `cuda_library_dir:=<容器目录>` 参数。

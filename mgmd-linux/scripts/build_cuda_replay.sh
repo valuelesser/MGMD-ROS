@@ -17,4 +17,3 @@ mkdir -p "$output"
     "$root/mgmd_onnx/cuda_gray.cu" -o "$output/mgmd-mfe-gray.so"
 "$cuda/bin/nvcc" "${flags[@]}" --fmad=false \
     "$root/mgmd_onnx/cuda_motion.cu" -o "$output/mgmd-mfe-motion.so"
-bash "$root/scripts/experiments/custom_cuda/build.sh" "$output"

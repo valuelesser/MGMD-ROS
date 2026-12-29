@@ -2,7 +2,7 @@
 
 > 1080p 和 4K 共用的 NVENC 异步预览及全片评分见 [交付说明](../DELIVERY.md#回放与评分)。下文介绍 Windows 原生播放器和 ROS 展示入口。
 
-默认单流回放 `phantom30.mp4`。ROS 发布带轨迹 ID 的检测框和原尺寸 1920×1080 BGR 图像，HUD 显示实际处理 FPS、跳过窗口数、各阶段均值及 MFE 分项。默认开启 LAC、LAD 和三帧确认后的模型跳过。MFE 默认开启 RANSAC CUDA Graph、融合灰度、二值形态学及融合 warp、差分和阈值，LAC 和 LAD 采用方案 C 自定义 CUDA FP32，LAD 在设备端每批处理两个候选。
+默认单流回放 `phantom30.mp4`。ROS 发布带轨迹 ID 的检测框和原尺寸 1920×1080 BGR 图像，HUD 显示实际处理 FPS、跳过窗口数、各阶段均值及 MFE 分项。默认开启 LAC、LAD 和三帧确认后的模型跳过。MFE 默认开启 RANSAC CUDA Graph、融合灰度、二值形态学及融合 warp、差分和阈值，LAC 保留 FP32，LAD 默认使用 FP16 输入和权重、FP32 累加，每批处理两个候选。
 
 ## Windows 一键展示
 
@@ -41,7 +41,7 @@ pwsh -File .\mgmd-linux\scripts\showcase.ps1 legacy_comparison:=true enable_lac:
 
 ```powershell
 docker start mgmd-ros mgmd-ros-display
-docker exec -u valuelesser -e DISPLAY=127.0.0.1:47 -e QT_X11_NO_MITSHM=1 -e ROS_MASTER_URI=http://127.0.0.1:11841 -e ROS_IP=127.0.0.1 mgmd-ros bash -lc 'source ~/mgmd-demo-cuda/project/scripts/showcase_env.sh && exec roslaunch -p 11841 mav_tracker_nodes showcase.launch'
+docker exec -u valuelesser -e DISPLAY=127.0.0.1:47 -e QT_X11_NO_MITSHM=1 -e ROS_MASTER_URI=http://127.0.0.1:11841 -e ROS_IP=127.0.0.1 mgmd-ros bash -lc 'source ~/mgmd-demo-fp16/project/scripts/showcase_env.sh && exec roslaunch -p 11841 mav_tracker_nodes showcase.launch'
 ```
 
 轻量 Qt 与全屏 rqt 的初步试跑记录见 [WSLg 测量摘要](outputs/tables/wslg_preview_20261207.json)。
@@ -52,7 +52,7 @@ docker exec -u valuelesser -e DISPLAY=127.0.0.1:47 -e QT_X11_NO_MITSHM=1 -e ROS_
 
 ```bash
 # 在 mgmd-ros 内，以 valuelesser 运行
-source ~/mgmd-demo-cuda/project/scripts/showcase_env.sh
+source ~/mgmd-demo-fp16/project/scripts/showcase_env.sh
 roslaunch mav_tracker_nodes showcase.launch
 # 例如，关闭复用并更换视频与源帧率
 roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate:=25 legacy_comparison:=true skip_confirmed:=false
@@ -85,19 +85,19 @@ roslaunch mav_tracker_nodes showcase.launch video:=/data/videos/example.mp4 rate
 |---|---|
 | 解码与 MFE | OpenCV cudacodec 用 NVDEC 解码，BGR 图像在显存中直接交给 PyTorch。相邻三帧窗口共享按帧号缓存的灰度图。透视坐标在 GPU 计算，OpenCV CUDA remap 执行采样，移除了 warp 后的显式流同步。 |
 | 连通域与 TF | 每条计算流独立运行 BUF 连通域，消除了该路径的共享锁。TF 的卡尔曼预测和匹配在 GPU 上运行，按窗口顺序更新同一份轨迹状态。 |
-| 模型与轨迹复用 | 单流执行 CUDA FP32 推理。已连续三帧确认的轨迹复用当前 TF 框和历史置信度。 |
+| 模型与轨迹复用 | 单流执行方案 C 混合精度推理。已连续三帧确认的轨迹复用当前 TF 框和历史置信度。 |
 | 启动与预览 | 正式回放前用 12 个窗口预热，随后重置跟踪器和灰度缓存并重放这些帧。GPU 合成框和透明 HUD，最后下载到主机并发布 ROS 图像。 |
 
 同一台 RTX 3050 Laptop、同一 1080p 视频和 Windows FFplay 环境下，此前完整回放的双流 / 单流分别达到 **22.68 / 18.70 处理 FPS**，源帧到发布的 P95 为 **193.69 / 150.44 ms**。双流让更多窗口并行完成，也会因 GPU 竞争拉长单个窗口的 MFE 耗时。这两组均开启两级模型与三帧复用。关闭模型会改变检测语义，各模式的识别精度尚未统一评测。2026-11-24 将 RANSAC 的 FP64 尺度常量移到各计算流初始化阶段，去除每次拟合的同步复制。CUDA Graph 的结果来自独立诊断实验。[完整对照与实验条件](docs/SPEC-PERF-CONFIRMED-SINGLE-STREAM.md)
 
 ## 在当前 Docker 环境重新部署此分支
 
-按[工作站部署步骤](../DELIVERY.md#在当前工作站部署)准备完整工程。三个 Windows 展示脚本从 `~/mgmd-demo-cuda/project` 启动。使用独立部署目录时，在容器内从对应目录加载 `scripts/showcase_env.sh` 后直接运行上述 ROS 命令。ROS 图像预览另需已有的 `/tmp/mgmd-cuda-preview.so`。
+按[工作站部署步骤](../DELIVERY.md#在当前工作站部署)准备完整工程。三个 Windows 展示脚本从 `~/mgmd-demo-fp16/project` 启动。使用独立部署目录时，在容器内从对应目录加载 `scripts/showcase_env.sh` 后直接运行上述 ROS 命令。ROS 图像预览另需已有的 `/tmp/mgmd-cuda-preview.so`。
 
 需要重编全部 GPU 库时，在部署副本中执行以下命令。默认架构为 `sm_86`，可用 `MGMD_CUDA_ARCH` 指定其他架构。
 
 ```bash
-cd ~/mgmd-demo-cuda/project
+cd ~/mgmd-demo-fp16/project
 MGMD_GPU_LIBRARY_DIR="$PWD/lib" bash scripts/build_cuda_replay.sh
 bash scripts/build_cuda_preview.sh /tmp/mgmd-cuda-preview.so
 ```

@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-29",
+  "inference_commit": "67ae7e9",
+  "entry": "mgmd-linux/scripts/showcase_terminal.ps1",
+  "runtime": "/home/valuelesser/mgmd-demo-fp16",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "preview": false,
+  "precision_override": null,
+  "log_marker": "Custom CUDA FP16/FP32",
+  "runs": [
+    {
+      "video": "/data/videos/phantom30.mp4",
+      "resolution": [1920, 1080],
+      "candidate_min_area": 15,
+      "read": 34,
+      "processed": 32,
+      "skipped": 0,
+      "detection_frames": 30,
+      "clean_exit": true
+    },
+    {
+      "video": "/tmp/mgmd-ard-30-phantom70.mp4",
+      "resolution": [3840, 2160],
+      "candidate_min_area": 60,
+      "read": 34,
+      "processed": 32,
+      "skipped": 0,
+      "detection_frames": 28,
+      "clean_exit": true
+    }
+  ]
+}

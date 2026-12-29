@@ -4,7 +4,7 @@ param(
     [string]$Video = 'phantom70',
     [switch]$List,
     [ValidatePattern('^/')]
-    [string]$Stage = '/home/valuelesser/mgmd-demo-cuda'
+    [string]$Stage = '/home/valuelesser/mgmd-demo-fp16'
 )
 
 $ErrorActionPreference = 'Stop'

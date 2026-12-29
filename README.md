@@ -1,12 +1,12 @@
 # MGMD 小型无人机检测与跟踪
 
-> 本分支 `exp/custom-cuda-fp16` 试验 LAD 混合精度。工作站可用 `./preview.ps1 4K phantom70 -Stage /home/valuelesser/mgmd-demo-fp16` 指向独立部署。省略 `-Stage` 仍使用主线部署。详见[实现和实测](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#11-lad-混合精度实验)。
+> 工作站默认入口已切到混合精度部署。已有 FP32 部署可保留作对照，新部署请按[部署说明](DELIVERY.md#在当前工作站部署)重新编译。
 
 本项目复现论文 *Motion-Guided Small MAV Detection in Complex and Non-Planar Scenes*（arXiv:2410.10527v1），利用连续视频帧中的相对运动发现小型无人机，再通过轨迹过滤和局部检测确定目标位置。项目支持 **1080p 和 4K 原分辨率 GPU 检测**、ROS1 视频回放及离线评测。
 
-**主分支采用方案 C（自定义 CUDA FP32）。** 1080p、4K 和 ROS GPU 回放共用这一后端。设备端按有效数筛选候选，执行 LAC 和 LAD，并复用连续三帧确认的轨迹。CPU 仍负责加载权重、提交窗口、ROS 通信与预览控制。
+**主分支默认使用方案 C 的混合精度推理。** 1080p、4K 和 ROS GPU 回放共用这一后端。LAD 的 57 层卷积使用 FP16 输入和权重、FP32 累加。LAC 和三个检测头保留 FP32。GPU 按有效数筛选候选并复用连续三帧确认的轨迹。CPU 仍负责加载权重、提交窗口、ROS 通信与预览控制。
 
-[部署与评分](DELIVERY.md) · [运行演示](#运行演示) · [方案 C 规格与 21 段离线对照](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#8-全测试集离线验证) · [默认入口实测](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#10-主分支默认方案)
+[部署与评分](DELIVERY.md) · [运行演示](#运行演示) · [混合精度实测](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#11-lad-混合精度实验) · [历史 FP32 与 TensorRT 的 21 段离线对照](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#8-全测试集离线验证)
 
 ## 历史全片实测（TensorRT FP16）
 
@@ -49,7 +49,7 @@ ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` �
 
 1080p 提供 15 段 ARD-MAV 视频。4K 提供 `phantom08`、`phantom30`、`phantom58`、`phantom63`、`phantom70` 和 `cam3`。两种分辨率分别读取对应的源文件。
 
-本机默认运行目录为 `/home/valuelesser/mgmd-demo-cuda`。首次部署请按 [工作站部署步骤](DELIVERY.md#在当前工作站部署) 准备环境，在命令末尾加 `-Stage $stage` 指定部署目录。批量运行与导出 JSON 见 [全量回放与评分](DELIVERY.md#回放与评分)。
+本机默认运行目录为 `/home/valuelesser/mgmd-demo-fp16`。首次部署请按 [工作站部署步骤](DELIVERY.md#在当前工作站部署) 准备环境，在命令末尾加 `-Stage $stage` 指定部署目录。批量运行与导出 JSON 见 [全量回放与评分](DELIVERY.md#回放与评分)。
 
 
 ## GPU 检测流程
@@ -59,7 +59,7 @@ ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` �
 | 解码 | NVDEC 将视频解码到显存，检测与预览复用原始帧。 |
 | 运动前景提取（MFE） | 全分辨率 LK 配准后计算双向差分。CUDA 合并掩膜、执行形态学操作，并用 `score` 内核为 RANSAC 假设评分。 |
 | 轨迹过滤（TF） | 用运动轨迹筛选候选，关联前过滤无可用匹配的行。1080p 和 4K 的候选最小面积分别为 15 和 60 平方像素。 |
-| 局部分类与检测（LAC / LAD） | 自编 CUDA FP32 在显存裁剪、分类和精修。LAD 每批两个候选，由 GPU 按剩余数量续批，确认状态保留在显存。 |
+| 局部分类与检测（LAC / LAD） | 自编 CUDA 在显存裁剪，LAC 采用 FP32，LAD 默认采用混合精度。LAD 每批两个候选，由 GPU 按剩余数量续批，确认状态保留在显存。 |
 | 异步预览 | GPU 叠加目标框和运行信息，NVENC 按原始分辨率编码 H.264。Qt 保留源尺寸图像，绘制时适配窗口。负载过高时优先显示最新帧，实际绘制 FPS 可能低于源帧率。 |
 
 [优化细节](mgmd-linux/docs/MGMD-4K-PROGRESS.md#当前主分支的优化) · [三段同条件对照](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md#三段同条件对照) · [Windows 原生播放器与 ROS 展示](mgmd-linux/README-showcase.md)

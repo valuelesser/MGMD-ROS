@@ -1,6 +1,6 @@
 # MGMD GPU 视频检测部署与评测
 
-主分支的 1080p、4K 和 ROS GPU 回放默认使用方案 C。查看 [实测摘要](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#10-主分支默认方案) 了解双分辨率预览和跳窗情况。下表保留切换前的全片成绩。
+主分支的 1080p、4K 和 ROS GPU 回放默认使用方案 C 的 LAD 混合精度推理。查看[同输入精度对照与 4K 实播](mgmd-linux/docs/SPEC-CUSTOM-CUDA.md#11-lad-混合精度实验)。下表保留切换前的全片成绩。
 
 ## 历史全片评测（TensorRT FP16）
 
@@ -18,7 +18,7 @@
 
 ## 在当前工作站部署
 
-本机主目录为 `/home/valuelesser/mgmd-demo-cuda`，旧版 `mgmd-demo` 保留供对照。以下命令在独立目录复现。需要 Docker Desktop、WSLg、ROS Noetic、CUDA 12.1、CUDA 版 OpenCV、PyTorch、onnx、视频和标注挂载。模型目录由 `mgmd/config.py` 的 `WEIGHTS_DIR` 决定，需提供原始 `lac.onnx` 和 `yolov5s_GLAD-crop.onnx`，启动时校验哈希。
+本机主目录为 `/home/valuelesser/mgmd-demo-fp16`，旧版 `mgmd-demo-cuda`（FP32）与 `mgmd-demo`（TensorRT） 保留供对照。以下命令在独立目录复现。需要 Docker Desktop、WSLg、ROS Noetic、CUDA 12.1、CUDA 版 OpenCV、PyTorch、onnx、视频和标注挂载。模型目录由 `mgmd/config.py` 的 `WEIGHTS_DIR` 决定，需提供原始 `lac.onnx` 和 `yolov5s_GLAD-crop.onnx`，启动时校验哈希。
 
 在仓库根目录打开 PowerShell。`$assets` 提供已有基础 CUDA 库和 NVENC 头文件，部署脚本重编预览、方案 C、稀疏 TF 与 MFE 算子。默认推理无需 TensorRT 包和引擎。若旧资产齐全，部署时会保留比较所需的依赖。
 
@@ -41,7 +41,9 @@ docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$stage/mgmd-
 
 ## 回放与评分
 
-重新打开 PowerShell 时，先按上面的顺序启动两个容器，再将部署时输出的 `Ready` 目录赋给 `$stage`，然后执行下面的命令。 日志应有 `Custom CUDA FP32` 和 `MFE experiment=score`。请勿把 `-Stage` 指向历史脚本目录来验证新版。
+重新打开 PowerShell 时，先按上面的顺序启动两个容器，再将部署时输出的 `Ready` 目录赋给 `$stage`，然后执行下面的命令。默认日志应有 `Custom CUDA FP16/FP32` 和 `MFE experiment=score`。请勿把 `-Stage` 指向历史脚本目录来验证新版。
+
+升级时需重新编译含 `convolution_mixed` 的 CUDA 库。默认无需指定精度。如需同版 FP32 对照，在容器内运行回放前设置 `MGMD_LAD_PRECISION=fp32`，对照结束后用 `unset MGMD_LAD_PRECISION` 恢复默认并重新启动回放。
 
 ```powershell
 $hd = "$stage/project/scripts/experiments/hd_native"

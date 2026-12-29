@@ -138,6 +138,9 @@ def main():
     import cuda_pipeline_node as node
 
     configure_replay(os.environ["LAD_BENCH_BACKEND"], os.environ.get("MULTI_VARIANT", "base"), 60)
+    if os.getenv("MGMD_CONDITIONAL_GRAPH"):
+        from scripts.experiments.conditional_cuda.ros_lane import ConditionalLane
+        node.ParityPipeline = ConditionalLane
     original_build = node.build_detection_array
     rows = []
 

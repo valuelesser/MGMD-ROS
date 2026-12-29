@@ -1,0 +1,453 @@
+{
+  "date": "2026-12-30",
+  "baseline": "3ae50a1",
+  "equivalent_tree": "f0aa49e",
+  "branch": "exp/conditional-cuda-graph",
+  "hardware": "RTX 3050 Laptop sm_86",
+  "toolkit": "12.4.1",
+  "inference": "TensorRT 10.7 FP16",
+  "stage_order": [
+    "mean",
+    "p95"
+  ],
+  "paired": [
+    [
+      {
+        "clip": "phantom30",
+        "windows": 1496,
+        "fresh": 111494,
+        "max_fresh": 176,
+        "no_fresh": 2,
+        "max_lad": 7,
+        "multi_batch": 17,
+        "reused": 1107,
+        "lad": 1880,
+        "count_box_id_differences": 0,
+        "first": [],
+        "max_score_error": 0,
+        "transitions": true,
+        "d2d_calls": 5984,
+        "observed_d2h_or_wait": 0,
+        "event_ms": {
+          "conditional": {
+            "mean": 1.324816453890659,
+            "p95": 2.633574426174164
+          },
+          "baseline": {
+            "mean": 4.618193264197147,
+            "p95": 9.506718587875362
+          }
+        },
+        "scores": {
+          "conditional": {
+            "tp": 1205,
+            "fp": 202,
+            "fn": 293,
+            "precision": 0.8564321250888415,
+            "recall": 0.8044058744993324,
+            "f1": 0.82960413080895
+          },
+          "baseline": {
+            "tp": 1205,
+            "fp": 202,
+            "fn": 293,
+            "precision": 0.8564321250888415,
+            "recall": 0.8044058744993324,
+            "f1": 0.82960413080895
+          }
+        }
+      },
+      {
+        "clip": "phantom08",
+        "windows": 1499,
+        "fresh": 459561,
+        "max_fresh": 540,
+        "no_fresh": 2,
+        "max_lad": 17,
+        "multi_batch": 707,
+        "reused": 802,
+        "lad": 6732,
+        "count_box_id_differences": 0,
+        "first": [],
+        "max_score_error": 0,
+        "transitions": true,
+        "d2d_calls": 5996,
+        "observed_d2h_or_wait": 0,
+        "event_ms": {
+          "conditional": {
+            "mean": 4.061083416170776,
+            "p95": 7.093862533569336
+          },
+          "baseline": {
+            "mean": 8.866971891441038,
+            "p95": 16.84688701629639
+          }
+        },
+        "scores": {
+          "conditional": {
+            "tp": 749,
+            "fp": 470,
+            "fn": 674,
+            "precision": 0.6144380639868745,
+            "recall": 0.5263527758257203,
+            "f1": 0.566994700984103
+          },
+          "baseline": {
+            "tp": 749,
+            "fp": 470,
+            "fn": 674,
+            "precision": 0.6144380639868745,
+            "recall": 0.5263527758257203,
+            "f1": 0.566994700984103
+          }
+        }
+      }
+    ],
+    [
+      {
+        "clip": "phantom30",
+        "windows": 1496,
+        "fresh": 111494,
+        "max_fresh": 176,
+        "no_fresh": 2,
+        "max_lad": 7,
+        "multi_batch": 17,
+        "reused": 1107,
+        "lad": 1880,
+        "count_box_id_differences": 0,
+        "first": [],
+        "max_score_error": 0,
+        "transitions": true,
+        "d2d_calls": 5984,
+        "observed_d2h_or_wait": 0,
+        "event_ms": {
+          "conditional": {
+            "mean": 1.3396134124491414,
+            "p95": 2.6422784924507132
+          },
+          "baseline": {
+            "mean": 4.665583611900273,
+            "p95": 9.762138843536368
+          }
+        },
+        "scores": {
+          "conditional": {
+            "tp": 1205,
+            "fp": 202,
+            "fn": 293,
+            "precision": 0.8564321250888415,
+            "recall": 0.8044058744993324,
+            "f1": 0.82960413080895
+          },
+          "baseline": {
+            "tp": 1205,
+            "fp": 202,
+            "fn": 293,
+            "precision": 0.8564321250888415,
+            "recall": 0.8044058744993324,
+            "f1": 0.82960413080895
+          }
+        }
+      },
+      {
+        "clip": "phantom08",
+        "windows": 1499,
+        "fresh": 459660,
+        "max_fresh": 540,
+        "no_fresh": 2,
+        "max_lad": 17,
+        "multi_batch": 707,
+        "reused": 792,
+        "lad": 6723,
+        "count_box_id_differences": 0,
+        "first": [],
+        "max_score_error": 0,
+        "transitions": true,
+        "d2d_calls": 5996,
+        "observed_d2h_or_wait": 0,
+        "event_ms": {
+          "conditional": {
+            "mean": 4.060000254992438,
+            "p95": 6.804889440536499
+          },
+          "baseline": {
+            "mean": 8.653812230555259,
+            "p95": 15.835993671417238
+          }
+        },
+        "scores": {
+          "conditional": {
+            "tp": 736,
+            "fp": 468,
+            "fn": 687,
+            "precision": 0.6112956810631229,
+            "recall": 0.517217146872804,
+            "f1": 0.5603349828701941
+          },
+          "baseline": {
+            "tp": 736,
+            "fp": 468,
+            "fn": 687,
+            "precision": 0.6112956810631229,
+            "recall": 0.517217146872804,
+            "f1": 0.5603349828701941
+          }
+        }
+      }
+    ]
+  ],
+  "preview": [
+    {
+      "baseline": {
+        "source": "phantom08",
+        "source_frames": 1501,
+        "source_fps": 29.970029970029966,
+        "encoded_size": [
+          3840,
+          2160
+        ],
+        "displayed_size": [
+          1920,
+          1080
+        ],
+        "detector_fps": 28.050827139774636,
+        "detector_windows": 1404,
+        "detector_skipped": 95,
+        "frames_encoded": 1399,
+        "frames_decoded": 1399,
+        "frames_painted": 1397,
+        "preview_waiting_replaced": 100,
+        "encode_fps": 27.955286702879075,
+        "paint_fps": 28.285883046366905,
+        "source_to_encoded_ms": {
+          "p50": 80.72590066694829,
+          "p95": 109.32704920060132
+        },
+        "source_to_paint_ms": {
+          "p50": 122.696581,
+          "p95": 155.09633420000003
+        },
+        "receive_to_paint_ms": {
+          "p50": 40.925805,
+          "p95": 52.337026400000006
+        },
+        "paint_after_detection_s": 0.07413558599910175,
+        "decoded_size": [
+          3840,
+          2160
+        ],
+        "compute_mean_ms": 30.34,
+        "detection_frames": 964,
+        "stages_ms": {
+          "MFE": [
+            9.52,
+            13.59
+          ],
+          "TF": [
+            9.35,
+            15.86
+          ],
+          "LAC": [
+            2.82,
+            5.08
+          ],
+          "LAD": [
+            6.56,
+            13.44
+          ]
+        }
+      },
+      "conditional": {
+        "source": "phantom08",
+        "source_frames": 1501,
+        "source_fps": 29.970029970029966,
+        "encoded_size": [
+          3840,
+          2160
+        ],
+        "displayed_size": [
+          1920,
+          1080
+        ],
+        "detector_fps": 29.957232503297497,
+        "detector_windows": 1499,
+        "detector_skipped": 0,
+        "frames_encoded": 1473,
+        "frames_decoded": 1473,
+        "frames_painted": 1472,
+        "preview_waiting_replaced": 26,
+        "encode_fps": 29.44710809666619,
+        "paint_fps": 29.641366301351102,
+        "source_to_encoded_ms": {
+          "p50": 42.35789799986378,
+          "p95": 80.26605599970931
+        },
+        "source_to_paint_ms": {
+          "p50": 82.38435000000001,
+          "p95": 123.7053039
+        },
+        "receive_to_paint_ms": {
+          "p50": 38.78329,
+          "p95": 45.5851477
+        },
+        "paint_after_detection_s": 0.07496911199996248,
+        "decoded_size": [
+          3840,
+          2160
+        ],
+        "compute_mean_ms": 21.68,
+        "detection_frames": 1043,
+        "stages_ms": {
+          "MFE": [
+            8.72,
+            11.91
+          ],
+          "TF": [
+            8.31,
+            13.82
+          ],
+          "LAC": [
+            1.37,
+            2.23
+          ],
+          "LAD": [
+            2.84,
+            5.87
+          ]
+        },
+        "scores": {
+          "tp": 768,
+          "fp": 466,
+          "fn": 655,
+          "f1": 0.5780955965374482
+        }
+      }
+    },
+    {
+      "baseline": {
+        "source": "phantom08",
+        "source_frames": 1501,
+        "source_fps": 29.970029970029966,
+        "encoded_size": [
+          3840,
+          2160
+        ],
+        "displayed_size": [
+          1920,
+          1080
+        ],
+        "detector_fps": 28.21742605915268,
+        "detector_windows": 1412,
+        "detector_skipped": 87,
+        "frames_encoded": 1396,
+        "frames_decoded": 1396,
+        "frames_painted": 1395,
+        "preview_waiting_replaced": 103,
+        "encode_fps": 27.903998476115696,
+        "paint_fps": 28.16041524108125,
+        "source_to_encoded_ms": {
+          "p50": 84.99113216703336,
+          "p95": 111.59743933399113
+        },
+        "source_to_paint_ms": {
+          "p50": 128.086193,
+          "p95": 155.6817066
+        },
+        "receive_to_paint_ms": {
+          "p50": 41.735899,
+          "p95": 50.791319599999994
+        },
+        "paint_after_detection_s": 0.0890521789997365,
+        "decoded_size": [
+          3840,
+          2160
+        ],
+        "compute_mean_ms": 29.95,
+        "detection_frames": 970,
+        "stages_ms": {
+          "MFE": [
+            9.18,
+            13.35
+          ],
+          "TF": [
+            9.38,
+            16.11
+          ],
+          "LAC": [
+            2.77,
+            4.93
+          ],
+          "LAD": [
+            6.47,
+            13.55
+          ]
+        }
+      },
+      "conditional": {
+        "source": "phantom08",
+        "source_frames": 1501,
+        "source_fps": 29.970029970029966,
+        "encoded_size": [
+          3840,
+          2160
+        ],
+        "displayed_size": [
+          1920,
+          1080
+        ],
+        "detector_fps": 29.95783120490837,
+        "detector_windows": 1499,
+        "detector_skipped": 0,
+        "frames_encoded": 1473,
+        "frames_decoded": 1473,
+        "frames_painted": 1472,
+        "preview_waiting_replaced": 26,
+        "encode_fps": 29.447946845316103,
+        "paint_fps": 29.737719748588333,
+        "source_to_encoded_ms": {
+          "p50": 45.476538333787175,
+          "p95": 79.40137599980514
+        },
+        "source_to_paint_ms": {
+          "p50": 85.606852,
+          "p95": 122.05680325
+        },
+        "receive_to_paint_ms": {
+          "p50": 39.4727525,
+          "p95": 46.28495995
+        },
+        "paint_after_detection_s": 0.058563122999657935,
+        "decoded_size": [
+          3840,
+          2160
+        ],
+        "compute_mean_ms": 20.83,
+        "detection_frames": 1032,
+        "stages_ms": {
+          "MFE": [
+            8.42,
+            11.44
+          ],
+          "TF": [
+            7.81,
+            13.31
+          ],
+          "LAC": [
+            1.32,
+            1.9
+          ],
+          "LAD": [
+            2.78,
+            5.86
+          ]
+        },
+        "scores": {
+          "tp": 749,
+          "fp": 470,
+          "fn": 674,
+          "f1": 0.566994700984103
+        }
+      }
+    }
+  ]
+}

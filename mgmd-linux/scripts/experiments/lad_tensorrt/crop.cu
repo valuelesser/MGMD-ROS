@@ -10,9 +10,11 @@ __device__ float position(float lo, float hi, int index, int extent) {
 
 template<typename Box>
 __global__ void lac_crop(const unsigned char* image, int width, int height, size_t row_stride,
-                         const Box* boxes, int box_stride, float* output) {
+                         const Box* boxes, int box_stride, float* output,
+                         const int* active = nullptr) {
     constexpr int side = 32, area = side * side;
     const int id = blockIdx.x;
+    if (active && id >= *active) return;
     const Box* box = boxes + id * box_stride;
     const float left = fmaxf(0.f, trunc(box[0]) - 2);
     const float top = fmaxf(0.f, trunc(box[1]) - 2);

@@ -1,6 +1,6 @@
 # 方案 C · 自定义 CUDA 推理和轨迹复用
 
-`spec_version: 0.2.0` · `SPEC-ROS: 2.4.46` · 2026-12-29 · `exp/custom-cuda-inference` · 起点 `f0aa49e`
+`spec_version: 0.2.0` · `SPEC-ROS: 2.4.46` · 2026-12-29 · `master` · 实验快照 `exp/custom-cuda-inference`（`c273d5f`）
 
 本分支验证 TF 输出留在显存时，GPU 能否根据有效数量和历史状态，完成分流、两个神经网络的前向计算、检测框选择和下一帧状态更新。提供独立离线对照和可选 ROS 接口。交付版仍使用 TensorRT。前序实验见 [GPU 常驻计算实验](SPEC-ALL-IN-GPU.md) 和 [ROS 规格 §36](SPEC-ROS.md#36-自定义-cuda-推理实验2026-12-29)。
 
@@ -9,7 +9,7 @@
 1. 遵循 [根目录 AGENTS.md](../../AGENTS.md) 和 [SPEC-ROS §0](SPEC-ROS.md)。本分支每轮功能变更递增本规格及阶段二版本，在本文 §6 和 SPEC-ROS §0.1、§8 追加日期、原因、影响的验收项和结论。偏差同步写入 SPEC-ROS §7。保留历史测量值，纯文档变更说明范围。阶段一代码、PRD 和默认回放保持冻结。
 2. 在独立目录核对源码、依赖和模型，并记录运行命令、设备、输入范围、阈值、对照方法及失败项。每次改动至少跑受影响用例。改推理或复用逻辑时复测 §4 全片。未测项必须注明。诊断失败或对照差异如实归档，不得将实验通过等同于允许切换默认后端。
 3. 实现、两份规格和轻量测试摘要同一次提交。只显式暂存相关文件，检查 `git diff --check`、`git diff --cached --check` 和 `git diff --cached --name-status`。模型、引擎、动态库、视频、rosbag、原始日志及第三方依赖不入库。新增演示按主规格登记。
-4. 提交格式为 `ros: <变更> (SPEC-ROS §36)`，纯文档可加 `[doc-only]`。提交后执行 `git show --stat HEAD` 和 `git status -sb`。按 V9 推送当前实验分支至 origin，用 `git ls-remote origin refs/heads/exp/custom-cuda-inference` 对照 `git rev-parse HEAD`。报告哈希、测试、未提交内容与推送状态。禁止强推，合入 master 另行决定。
+4. 提交格式为 `ros: <变更> (SPEC-ROS §36)`，纯文档可加 `[doc-only]`。提交后执行 `git show --stat HEAD` 和 `git status -sb`。按 V9 推送当前分支至 origin，用 `git ls-remote origin refs/heads/<当前分支>` 对照 `git rev-parse HEAD`。报告哈希、测试、未提交内容与推送状态。禁止强推。
 
 §1–5 保留 0.1.0 的设计、实验和当时的限制，后续实现及验收以 §7 起的记录为准。
 
@@ -144,4 +144,6 @@ ROS 边界每处理窗口异步复制一次固定结果缓冲区（3073×7×8 = 
 
 接入后再次执行 §3 的 1496 窗离线对照，摘要除 step 计时外与 §7 完全一致，复测均值 8.62 ms、P95 20.25 ms。两轮计时展示单机运行波动。
 
-本轮未测试启用 GUI 或 NVENC 的新后端实播，未验证超过 24 个真实目标的场景及所有 3072 槽同时通过筛选的最坏时延，未对整条 ROS 链路作驱动级传输审计。保持可选实验状态，暂不合入 master。
+本轮未测试启用 GUI 或 NVENC 的新后端实播，未验证超过 24 个真实目标的场景及所有 3072 槽同时通过筛选的最坏时延，未对整条 ROS 链路作驱动级传输审计。
+
+2026-12-29，`master` 从 `f0aa49e` 快进至 `c273d5f`，保留实验分支及原始测试摘要。方案 C 仍需显式启用，默认回放继续使用 TensorRT。此次仅更新合并状态和维护说明，保留 A5、A6 的验收结论。

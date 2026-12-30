@@ -2,6 +2,7 @@
 """Score the fixed ARD-MAV 1080p test set using its full annotated timeline."""
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 
@@ -48,7 +49,9 @@ def score(annotations, logs, clip, rate, leading, frame_count, profile="baseline
     considered = evaluate(detections, {seq: truth[seq] for seq in ids}, IOU)
     preview = json.loads(stem.with_name(stem.name + "-summary.json").read_text())
     assert preview["encoded_size"] == preview["displayed_size"] == RESOLUTION, stem
-    assert preview["source_fps"] == rate and preview["source_frames"] == read, stem
+    # Inverting a PTS interval can differ from the manifest ratio by a few ulps.
+    assert math.isclose(preview["source_fps"], rate, rel_tol=0, abs_tol=1e-10), stem
+    assert preview["source_frames"] == read, stem
     assert preview["detector_windows"] == processed and preview["detector_skipped"] == skipped, stem
     assert preview["frames_encoded"] + preview["preview_waiting_replaced"] == read - 2, stem
     latency = json.loads(log.split("GPU frame latency (ms): ")[1].splitlines()[0])

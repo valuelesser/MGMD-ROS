@@ -1,0 +1,22 @@
+{
+  "scope": "First 4K preview before unifying the HD and 4K entry points",
+  "unified_entry_points_tested": false,
+  "source": "phantom08",
+  "source_frames": 1501,
+  "encoded_size": [3840, 2160],
+  "decoded_size": [3840, 2160],
+  "displayed_size": [1920, 1080],
+  "detector": "Conditional CUDA Graph, TensorRT FP16",
+  "detector_fps": 29.737399576321998,
+  "detector_windows": 1488,
+  "detector_skipped": 11,
+  "decoder": "NVDEC",
+  "rgb_conversion": "CUDA",
+  "frames_encoded": 1479,
+  "frames_decoded": 1479,
+  "cuda_frames": 1479,
+  "frames_painted": 1475,
+  "preview_waiting_replaced": 20,
+  "paint_fps": 29.88715253916923,
+  "source_to_paint_ms": {"p50": 55.474543, "p95": 92.82885379999999}
+}

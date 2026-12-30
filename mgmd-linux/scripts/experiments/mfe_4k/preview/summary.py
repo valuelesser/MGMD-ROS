@@ -14,6 +14,7 @@ assert "process has finished cleanly" in log and "Traceback" not in log
 rows = enc["frames"]
 drawn = view["paint"]
 assert 1 < len(drawn) <= view["decoded"] == view["received"] == len(rows)
+assert view["decoder"] == "NVDEC" and view["cuda_frames"] == len(rows)
 expected = {r[0]: r for r in rows}
 ids = [r[0] for r in drawn]
 assert ids == sorted(set(ids)) and set(ids) <= set(expected)
@@ -30,6 +31,7 @@ report = dict(
     displayed_size=view.get("displayed_size", [1280, 720]), detector_fps=analyzed / float(m[5]),
     detector_windows=analyzed, detector_skipped=skipped,
     frames_encoded=len(rows), frames_decoded=view["decoded"], frames_painted=len(drawn),
+    decoder=view["decoder"], cuda_frames=view["cuda_frames"], rgb_conversion=view["rgb_conversion"],
     preview_waiting_replaced=enc["dropped"],
     encode_fps=(len(rows)-1)/(rows[-1][4]-rows[0][4]),
     paint_fps=(len(drawn)-1)*1e9/(drawn[-1][4]-drawn[0][4]),

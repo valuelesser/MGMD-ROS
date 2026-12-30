@@ -12,7 +12,7 @@ def main():
     profile = os.environ["MGMD_HD_PROFILE"]
     print(f"HD detection profile={profile}", flush=True)
     backend, variant = {"baseline": ("ort", "base"), "optimized": ("trt", "tf")}[profile]
-    configure_replay(backend, variant, min_area=15)
+    configure_replay(backend, variant, min_area=15, node=node)
     rows = []
     build = node.build_detection_array
 

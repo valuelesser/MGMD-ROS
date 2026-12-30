@@ -26,6 +26,9 @@ done
 # The CUDA operators live beside the experiment modules. Keep writable engines local.
 export NV_CODEC_INCLUDE="${NV_CODEC_INCLUDE:-$assets/include}"
 bash "$project/scripts/experiments/mfe_4k/preview/build_native.sh"
+graph_cuda=${MGMD_GRAPH_CUDA_HOME:-${CUDA_HOME:-/usr/local/cuda}}
+"$graph_cuda/bin/nvcc" -std=c++17 -arch=sm_86 -O3 -rdc=true -shared -Xcompiler=-fPIC \
+    -L"$graph_cuda/lib" "$project/scripts/experiments/conditional_cuda/graph.cu" -o "$runtime/graph.so"
 cp -aL "$assets/project/lib" "$project/lib"
 cp -aL "$assets/engines" "$runtime/engines"
 install -m 755 "$assets"/{crop,edge,motion,score,sparse}.so "$runtime/"

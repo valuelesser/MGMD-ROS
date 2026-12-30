@@ -41,6 +41,11 @@ experiments="$project/scripts/experiments"
 tf_library="$project/lib/mgmd-tf-g3.so"
 lad_batch=false
 if [[ $profile == optimized ]]; then
+    export MGMD_CONDITIONAL_GRAPH="${MGMD_CONDITIONAL_GRAPH:-$root/graph.so}"
+    test -s "$MGMD_CONDITIONAL_GRAPH" || {
+        echo "Missing conditional graph library. Run prepare_gpu_replay.sh with CUDA 12.4." >&2
+        exit 1
+    }
     for asset in crop.so sparse.so edge.so motion.so score.so; do
         if [[ ! -s $root/$asset ]]; then
             echo "Missing 4K optimization library: $root/$asset" >&2
@@ -54,6 +59,9 @@ if [[ $profile == optimized ]]; then
     export LAD_TRT_ENGINE_DIR="$root/engines" MFE_CASE=score
     tf_library="$root/sparse.so"
     lad_batch=true
+else
+    # The explicit --baseline profile remains the historical ORT comparison.
+    unset MGMD_CONDITIONAL_GRAPH
 fi
 preview_setup "$preview"
 trap preview_cleanup EXIT

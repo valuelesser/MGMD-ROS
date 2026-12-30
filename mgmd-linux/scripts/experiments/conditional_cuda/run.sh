@@ -4,7 +4,7 @@
 set -eo pipefail
 root=$(realpath "$(dirname "$0")/../../..")
 runtime=${MGMD_RUNTIME:-$HOME/mgmd-demo}
-cuda=${CUDA_HOME:-/usr/local/cuda}
+cuda=${MGMD_GRAPH_CUDA_HOME:-${CUDA_HOME:-/usr/local/cuda}}
 work=$(mktemp -d /tmp/mgmd-conditional.XXXXXX)
 echo "Results $work"
 unset MGMD_CONDITIONAL_GRAPH
@@ -40,7 +40,8 @@ case ${1:-verify} in
         cp -L "$runtime/project/scripts/experiments/mfe_4k/preview/"{encode,viewer}.so "$exp/preview/"
         export MGMD_REPLAY_PORT=${MGMD_REPLAY_PORT:-11978}
         for variant in baseline conditional; do
-            if [[ $variant == conditional ]]; then export MGMD_CONDITIONAL_GRAPH="$work/graph.so"; fi
+            export MGMD_TRT_REFERENCE=0
+            if [[ $variant == baseline ]]; then export MGMD_TRT_REFERENCE=1; fi
             bash "$exp/run_4k.sh" "$work" 08
             cp "$work/logs/phantom08-live-summary.json" "$work/$variant.json"
             cp "$work/logs/phantom08-live.log" "$work/$variant.log"

@@ -28,6 +28,16 @@ flock -n 9 || { echo "A replay is already using $root" >&2; exit 1; }
 # The two experiment modules resolve their shared libraries beside their Python files.
 install -m 644 "$trt/bench_lad_trt.py" "$trt/multi_ops.py" "$experiment/mfe_experiment.py" "$root"
 export MULTI_VARIANT=tf MFE_CASE=score
+# Only the paired benchmark requests host-side scheduling for its reference run.
+if [[ ${MGMD_TRT_REFERENCE:-0} == 1 ]]; then
+    unset MGMD_CONDITIONAL_GRAPH
+else
+    export MGMD_CONDITIONAL_GRAPH="${MGMD_CONDITIONAL_GRAPH:-$root/graph.so}"
+    test -s "$MGMD_CONDITIONAL_GRAPH" || {
+        echo "Missing conditional graph library. Run prepare_gpu_replay.sh with CUDA 12.4." >&2
+        exit 1
+    }
+fi
 export ROS_LOG_DIR="$root/ros"
 export MGMD_GPU_LIBRARY_DIR="$project/lib"
 export MGMD_REPLAY_PORT="${MGMD_REPLAY_PORT:-11949}"

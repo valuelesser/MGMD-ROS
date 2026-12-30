@@ -1,4 +1,4 @@
-"""Single-lane adapter for the 4K benchmark's ROS and shared NVENC outputs."""
+"""Single-lane adapter for native 1080p and 4K ROS replay with shared NVENC output."""
 import os
 from time import perf_counter
 
@@ -11,11 +11,10 @@ from .engine import Engine
 class ConditionalLane(ParityPipeline):
     def __init__(self, library, width, height, warp, reuse_gray, stack, **kwargs):
         import rospy
-        if ((width, height) != (3840, 2160) or kwargs.get("compute_lanes") != 1
+        if ((width, height) not in ((1920, 1080), (3840, 2160)) or kwargs.get("compute_lanes") != 1
                 or kwargs.get("confirm_frames") != 3 or not kwargs.get("lad_batch")
-                or os.environ.get("LAD_BENCH_BACKEND") != "trt"
                 or rospy.get_param("~preview", False) or rospy.get_param("~dispatch_idle", False)):
-            raise ValueError("Expected the single-lane 4K TensorRT benchmark with shared or no preview")
+            raise ValueError("Expected single-lane 1080p or 4K TensorRT replay with shared or no preview")
         kwargs["lad_graph"] = False  # The outer graph already includes single-ROI LAD.
         super().__init__(library, width, height, warp, reuse_gray, stack, **kwargs)
         with torch.cuda.stream(self.tracker_stream):

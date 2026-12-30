@@ -16,7 +16,9 @@
 
 ## 在当前工作站部署
 
-在仓库根目录打开 PowerShell。使用已配置的 Docker Desktop、WSLg、ROS Noetic、CUDA 12.1 和 TensorRT 10.7。需要已有容器、挂载的视频及标注、GPU 运行库和引擎。`$assets` 指向本机已构建的运行目录，脚本从中复用依赖并重新编译预览模块。环境细节见 [4K 部署说明](mgmd-linux/docs/MGMD-4K-PROGRESS.md#在当前工作站部署)。
+在仓库根目录打开 PowerShell。需要已配置的 Docker Desktop、WSLg、ROS Noetic、TensorRT 10.7、已挂载的视频和标注。`$assets` 指向本机已有的运行库和引擎。系统 CUDA 12.1 可继续编译预览模块。1080p 和 4K 均默认使用方案 B，另用 CUDA 12.4 编译条件图。将 `$graphCuda` 指向容器中包含 nvcc、cudart 和 CCCL 的目录。当前构建目标为 SM 86。原有部署目录需要重新部署才能使用新代码。
+
+两种分辨率的预览都需要支持 CUDA 硬件解码的 FFmpeg、可用的 NVDEC 及 NVENC。查看器只接受 CUDA NV12 硬件帧。旧的 `viewer.so` 必须与新查看器脚本一起更新。成功回放后检查 `*-summary.json` 中的 `decoder` 为 `NVDEC` 且 `cuda_frames` 等于 `frames_encoded`。历史评测见 [4K 部署说明](mgmd-linux/docs/MGMD-4K-PROGRESS.md#在当前工作站部署)。
 
 ```powershell
 # 显示容器共享主容器的网络，需按顺序启动
@@ -25,12 +27,13 @@ if ($LASTEXITCODE) { throw 'mgmd-ros failed to start' }
 docker start mgmd-ros-display
 if ($LASTEXITCODE) { throw 'mgmd-ros-display failed to start' }
 $assets = '/tmp/mgmd-4k-master-20261218'
+$graphCuda = '/home/valuelesser/mgmd-conditional-b/toolkit'
 $stage = docker exec -u valuelesser mgmd-ros mktemp -d /home/valuelesser/mgmd-release.XXXXXX
 $archive = Join-Path $env:TEMP 'mgmd-gpu-replay.tar'
 git -c core.autocrlf=false archive --format=tar --output=$archive HEAD mgmd-linux tracking/data_derived/gt/D4_cam3.csv
 docker cp $archive "mgmd-ros:$stage/source.tar"
 docker exec -u valuelesser mgmd-ros tar xf "$stage/source.tar" -C $stage
-docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash "$stage/mgmd-linux/scripts/prepare_gpu_replay.sh" $assets
+docker exec -u valuelesser -e HOME=/home/valuelesser -e "MGMD_GRAPH_CUDA_HOME=$graphCuda" mgmd-ros bash "$stage/mgmd-linux/scripts/prepare_gpu_replay.sh" $assets
 ```
 
 使用源码 ZIP 时，在解压后的项目根目录用 `tar -cf $archive mgmd-linux tracking/data_derived/gt/D4_cam3.csv` 替换上面的 `git archive` 命令。确认最后输出 `Ready` 后，在同一 PowerShell 窗口继续。

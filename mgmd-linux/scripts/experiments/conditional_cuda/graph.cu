@@ -3,6 +3,10 @@
 #include "../../../mgmd_onnx/resident_ops.cu"
 #include <cstdio>
 
+#if CUDART_VERSION < 12040
+#error "Conditional graphs require CUDA 12.4 or later. Set MGMD_GRAPH_CUDA_HOME."
+#endif
+
 constexpr int chunk = 64;
 struct Row {
     double xyxy[4], score, id, streak;

@@ -26,6 +26,16 @@ preview_start() {
     /usr/bin/python3 "$directory/viewer.py" "$MGMD_NVENC_PREVIEW_FIFO" "$stem-viewer.json" auto-close "$width" "$height" \
         > "$stem-viewer.log" 2>&1 &
     viewer=$!
+    # Do not let the encoder block opening a FIFO without a working reader.
+    local attempt
+    for attempt in {1..200}; do
+        if [[ -e $MGMD_NVENC_PREVIEW_FIFO.ready ]]; then return 0; fi
+        if ! kill -0 "$viewer" 2>/dev/null; then break; fi
+        sleep .05
+    done
+    echo "NVDEC viewer startup failed" >&2
+    cat "$stem-viewer.log" >&2
+    return 1
 }
 
 preview_finish() {
@@ -58,7 +68,7 @@ preview_cleanup() {
         viewer=
     fi
     if [[ -n ${fifo_dir:-} ]]; then
-        rm -f -- "$fifo_dir/preview.fifo" "$fifo_dir/pts.json"
+        rm -f -- "$fifo_dir/preview.fifo" "$fifo_dir/preview.fifo.ready" "$fifo_dir/pts.json"
         rmdir -- "$fifo_dir"
         fifo_dir=
     fi

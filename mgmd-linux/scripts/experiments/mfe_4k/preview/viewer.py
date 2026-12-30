@@ -14,7 +14,7 @@ from PyQt5.QtWidgets import QApplication, QWidget
 width, height = map(int, sys.argv[4:6]) if len(sys.argv) == 6 else (3840, 2160)
 header = struct.Struct("<QQQ")
 native = C.CDLL(str(Path(__file__).resolve().with_name("viewer.so")))
-native.viewer_open.restype = C.c_void_p
+native.viewer_open_nvdec.restype = C.c_void_p
 native.viewer_send.argtypes = [C.c_void_p, C.c_char_p, C.c_int, C.c_int64]
 native.viewer_receive.argtypes = [C.c_void_p, C.c_void_p, C.c_int, C.c_int,
                                  C.POINTER(C.c_int64)]
@@ -27,7 +27,7 @@ class Viewer(QWidget):
         super().__init__()
         self.output = output
         self.close_at_end = close_at_end
-        self.setWindowTitle(f"MGMD Live Async Preview | NVENC | {width}x{height}")
+        self.setWindowTitle(f"MGMD Live Async Preview | NVENC + NVDEC | {width}x{height}")
         self.painted_size = None
         self.started = False
         self.setAttribute(Qt.WA_OpaquePaintEvent)
@@ -44,9 +44,10 @@ class Viewer(QWidget):
         Thread(target=self.read, args=(fifo,), daemon=True).start()
 
     def read(self, fifo):
-        decoder = native.viewer_open()
+        decoder = native.viewer_open_nvdec()
         if not decoder:
-            self.error = "H.264 decoder failed to initialize"
+            self.error = "Failed to initialize CUDA for NVDEC H.264 preview"
+            print(self.error, file=sys.stderr, flush=True)
             self.finished = True
             return
         stamps = {}
@@ -72,6 +73,7 @@ class Viewer(QWidget):
                     self.mailbox = (seq.value, due, received, perf_counter_ns(), image)
 
         try:
+            Path(fifo + ".ready").touch()
             with open(fifo, "rb", buffering=1024 * 1024) as source:
                 while True:
                     prefix = source.read(header.size)
@@ -95,6 +97,7 @@ class Viewer(QWidget):
                 assert not stamps, stamps
         except BaseException as exc:
             self.error = str(exc)
+            print(self.error, file=sys.stderr, flush=True)
         finally:
             native.viewer_close(decoder)
             self.finished = True
@@ -166,6 +169,7 @@ class Viewer(QWidget):
     def save(self):
         Path(self.output).write_text(json.dumps(
             dict(received=self.received, decoded=self.decoded, error=self.error,
+                 decoder="NVDEC", cuda_frames=self.decoded, rgb_conversion="CUDA",
                  paint=self.paint_times, drained=self.finished, decoded_size=[width, height],
                  displayed_size=self.painted_size)))
 

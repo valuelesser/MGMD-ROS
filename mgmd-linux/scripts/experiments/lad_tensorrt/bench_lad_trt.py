@@ -96,7 +96,7 @@ class TensorRtLadGraph:
         return self.selected.clone()
 
 
-def configure_replay(backend, variant, min_area):
+def configure_replay(backend, variant, min_area, *, node=None):
     from mgmd.mfe import MFEConfig
     from mgmd_onnx import cuda_parity
 
@@ -132,15 +132,18 @@ def configure_replay(backend, variant, min_area):
         cuda_pipeline.SingleLadGraph = TensorRtLadGraph
     elif backend != "ort":
         raise ValueError(f"Unknown LAD backend: {backend}")
+    if node is not None and os.getenv("MGMD_CONDITIONAL_GRAPH"):
+        if (backend, variant) != ("trt", "tf"):
+            raise ValueError("Conditional replay requires the TensorRT TF profile")
+        from scripts.experiments.conditional_cuda.ros_lane import ConditionalLane
+        node.ParityPipeline = ConditionalLane
 
 
 def main():
     import cuda_pipeline_node as node
 
-    configure_replay(os.environ["LAD_BENCH_BACKEND"], os.environ.get("MULTI_VARIANT", "base"), 60)
-    if os.getenv("MGMD_CONDITIONAL_GRAPH"):
-        from scripts.experiments.conditional_cuda.ros_lane import ConditionalLane
-        node.ParityPipeline = ConditionalLane
+    configure_replay(os.environ["LAD_BENCH_BACKEND"], os.environ.get("MULTI_VARIANT", "base"),
+                     min_area=60, node=node)
     original_build = node.build_detection_array
     rows = []
 

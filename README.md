@@ -55,8 +55,8 @@ ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` �
 | 解码 | NVDEC 将视频解码到显存，检测与预览复用原始帧。 |
 | 运动前景提取（MFE） | 全分辨率 LK 配准后计算双向差分。CUDA 合并掩膜、执行形态学操作，并用 `score` 内核为 RANSAC 假设评分。 |
 | 轨迹过滤（TF） | 用运动轨迹筛选候选，关联前过滤无可用匹配的行。1080p 和 4K 的候选最小面积分别为 15 和 60 平方像素。 |
-| 局部分类与检测（LAC / LAD） | 在 GPU 上直接裁剪原图，使用 TensorRT FP16 分类和精修目标框。LAD 支持批处理和单候选 CUDA Graph。 |
-| 异步预览 | GPU 叠加目标框和运行信息，NVENC 按原始分辨率编码 H.264。Qt 保留源尺寸图像，绘制时适配窗口。负载过高时优先显示最新帧，实际绘制 FPS 可能低于源帧率。 |
+| 局部分类与检测（LAC / LAD） | 1080p 和 4K 默认使用[方案 B](mgmd-linux/docs/SPEC-CONDITIONAL-CUDA.md)与 TensorRT FP16，GPU 决定轨迹复用、筛选和分批。部署时需用 CUDA 12.4 或更高版本编译条件图。 |
+| 异步预览 | GPU 叠加目标框和运行信息，NVENC 按原始分辨率编码 H.264。查看器用 NVDEC 解码预览流，CUDA 转换为 RGB 后传给 Qt 缩放绘制。预览队列可替换等待帧，实际绘制 FPS 可能低于源帧率。 |
 
 [优化细节](mgmd-linux/docs/MGMD-4K-PROGRESS.md#当前主分支的优化) · [三段同条件对照](mgmd-linux/outputs/tables/hd_score_nvenc_20261221.md#三段同条件对照) · [Windows 原生播放器与 ROS 展示](mgmd-linux/README-showcase.md)
 

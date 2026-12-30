@@ -33,6 +33,24 @@ struct Buffers {
 struct Conditions { cudaGraphConditionalHandle gate[5]; };
 struct Heads { const float2 *data[9]; };
 
+// Model buffers are null for disabled stages. No conditional node or TensorRT
+// context is created for those stages.
+__device__ void schedule(Conditions h, int left) {
+    cudaGraphSetConditional(h.gate[4], left >= 4);
+    for (int i=1; i<4; ++i) cudaGraphSetConditional(h.gate[i], left == i);
+}
+
+__device__ void accept(Buffers b, int i) {
+    int slot = b.state->active++;
+    b.index[slot] = i;
+    if (!b.images) return;
+    const Row &r = b.fresh[i];
+    for (int k=0; k<2; ++k) {
+        int p = __double2int_rn((r.xyxy[k]+r.xyxy[k+2])*.5-160);
+        b.origins[2*slot+k] = max(0, min(p, (k ? b.height : b.width)-320));
+    }
+}
+
 __global__ void route(Buffers b, Conditions h) {
     State &s = *b.state;
     s = {};
@@ -40,19 +58,21 @@ __global__ void route(Buffers b, Conditions h) {
         s.error = *b.status ? *b.status : 3;
         return;
     }
-    const Row header = b.previous[0];
+    const int previous_count = b.logits && b.images ? int(b.previous[0].xyxy[1]) : 0;
     for (int i=0; i<*b.count; ++i) {
         const Row *old = nullptr;
-        for (int j=1; j<=header.xyxy[1]; ++j)
+        for (int j=1; j<=previous_count; ++j)
             if (b.previous[j].id == b.ids[i]) { old = b.previous+j; break; }
         bool reuse = old && old->streak >= 3;
         Row &r = reuse ? b.reuse[s.reused++] : b.fresh[s.fresh++];
         for (int k=0; k<4; ++k) r.xyxy[k] = b.boxes[4*i+k];
         r.score = reuse ? old->score : 0;
         r.id = b.ids[i];
-        r.streak = reuse ? 3 : (old && header.xyxy[0]+1 == *b.seq ? old->streak+1 : 1);
+        r.streak = reuse ? 3 : (old && b.previous[0].xyxy[0]+1 == *b.seq ? old->streak+1 : 1);
+        if (!b.logits) accept(b, i);
     }
-    cudaGraphSetConditional(h.gate[0], s.fresh != 0);
+    if (b.logits) cudaGraphSetConditional(h.gate[0], s.fresh != 0);
+    else if (b.images) schedule(h, s.active);
 }
 
 __global__ void gather(Buffers b) {
@@ -61,26 +81,18 @@ __global__ void gather(Buffers b) {
         b.tiles[4*threadIdx.x+k] = i < b.state->fresh ? b.fresh[i].xyxy[k] : 0;
 }
 
-__device__ void schedule(Conditions h, int left) {
-    cudaGraphSetConditional(h.gate[4], left >= 4);
-    for (int i=1; i<4; ++i) cudaGraphSetConditional(h.gate[i], left == i);
-}
-
 __global__ void compact(Buffers b, Conditions h) {
     State &s = *b.state;
     ++s.calls[0];
     for (int j=0; j<chunk && s.lac_offset<s.fresh; ++j, ++s.lac_offset) {
         // Equivalent to softmax(class 1) >= .5 for the two finite logits.
         if (!(b.logits[2*j+1] >= b.logits[2*j])) continue;
-        const Row &r = b.fresh[s.lac_offset];
-        for (int k=0; k<2; ++k) {
-            int p = __double2int_rn((r.xyxy[k]+r.xyxy[k+2])*.5-160);
-            b.origins[2*s.active+k] = max(0, min(p, (k ? b.height : b.width)-320));
-        }
-        b.index[s.active++] = s.lac_offset;
+        if (!b.images)
+            b.fresh[s.lac_offset].score = 1.0/(1.0+exp(double(b.logits[2*j])-b.logits[2*j+1]));
+        accept(b, s.lac_offset);
     }
     cudaGraphSetConditional(h.gate[0], s.lac_offset < s.fresh);
-    if (s.lac_offset == s.fresh) schedule(h, s.active);
+    if (b.images && s.lac_offset == s.fresh) schedule(h, s.active);
 }
 
 __global__ void lad_crop(Buffers b) {
@@ -148,22 +160,25 @@ __global__ void advance(Buffers b, Conditions h, int n) {
 
 __global__ void publish(Buffers b) {
     State &s = *b.state;
-    if (s.lad_offset != s.active) s.error = 4;
+    if (b.images && s.lad_offset != s.active) s.error = 4;
     int n = 0;
     if (!s.error) {
         for (int i=0; i<s.active; ++i) {
-            const float *box = b.results+5*i;
-            if (!(box[4]>0)) continue;
             Row r = b.fresh[b.index[i]];
-            for (int k=0; k<4; ++k) r.xyxy[k] = box[k]+b.origins[2*i+k%2];
-            r.score = box[4];
+            if (b.images) {
+                const float *box = b.results+5*i;
+                if (!(box[4]>0)) continue;
+                for (int k=0; k<4; ++k) r.xyxy[k] = box[k]+b.origins[2*i+k%2];
+                r.score = box[4];
+            }
             b.packet[++n] = r;
         }
         for (int i=0; i<s.reused; ++i) b.packet[++n] = b.reuse[i];
     }
     b.packet[0] = {{double(*b.seq), double(n), double(s.fresh), double(s.active)},
                    double(s.reused), double(s.error), double(s.calls[0])};
-    if (!s.error) for (int i=0; i<=n; ++i) b.previous[i] = b.packet[i];
+    if (!s.error && b.logits && b.images)
+        for (int i=0; i<=n; ++i) b.previous[i] = b.packet[i];
 }
 
 #define CHECK(expr) do { cudaError_t e = (expr); if (e != cudaSuccess) { \
@@ -193,14 +208,16 @@ struct Capture {
 };
 
 // enqueue is invoked only while building the graph. No host callback nodes.
-extern "C" int build(cudaGraphExec_t *exec, cudaStream_t stream, Buffers b,
+extern "C" int build_modes(cudaGraphExec_t *exec, cudaStream_t stream, Buffers b,
                      const Heads *heads, int (*enqueue)(int), cudaEvent_t classified) {
     Capture c;
     c.stream = stream;
     CHECK(cudaGraphCreate(&c.graph,0));
-    Conditions h;
-    for (auto &gate : h.gate)
-        CHECK(cudaGraphConditionalHandleCreate(&gate,c.graph,0,cudaGraphCondAssignDefault));
+    Conditions h{};
+    auto enabled = [&](int n) { return n ? b.images != nullptr : b.logits != nullptr; };
+    for (int n=0; n<5; ++n)
+        if (enabled(n))
+            CHECK(cudaGraphConditionalHandleCreate(&h.gate[n],c.graph,0,cudaGraphCondAssignDefault));
     CHECK(c.begin(c.graph));
     route<<<1,1,0,stream>>>(b,h);
     CHECK(c.end());
@@ -208,6 +225,7 @@ extern "C" int build(cudaGraphExec_t *exec, cudaStream_t stream, Buffers b,
     size_t one = 1;
     CHECK(cudaGraphGetNodes(c.graph,&tail,&one));
     for (int n : {0,4,3,2,1}) {
+        if (!enabled(n)) continue;
         cudaGraphNodeParams p{};
         p.type = cudaGraphNodeTypeConditional;
         p.conditional.handle = h.gate[n];

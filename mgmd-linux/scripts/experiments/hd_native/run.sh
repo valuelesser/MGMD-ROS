@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eo pipefail
 if (( $# < 1 )); then
-    echo "Usage: $0 RUNTIME [--baseline] [VIDEO ...]" >&2
+    echo "Usage: $0 RUNTIME [--baseline] [VIDEO ...] [--no-lac] [--no-lad] [--no-preview]" >&2
     exit 2
 fi
 root=$(realpath "$1")
@@ -12,6 +12,9 @@ if [[ ${1:-} == --baseline ]]; then
     profile=baseline
     shift
 fi
+source "$root/project/scripts/experiments/replay_options.sh"
+replay_options "$@"
+set -- "${replay_clips[@]}"
 for name in "$@"; do
     if ! grep -Fqx "$name" < <(cut -f1 "$manifest"); then
         echo "Unknown ARD-MAV test video: $name" >&2
@@ -58,12 +61,12 @@ if [[ $profile == optimized ]]; then
     export LD_LIBRARY_PATH="$root/packages/tensorrt_libs:$LD_LIBRARY_PATH"
     export LAD_TRT_ENGINE_DIR="$root/engines" MFE_CASE=score
     tf_library="$root/sparse.so"
-    lad_batch=true
+    lad_batch=$MGMD_ENABLE_LAD
 else
     # The explicit --baseline profile remains the historical ORT comparison.
     unset MGMD_CONDITIONAL_GRAPH
 fi
-preview_setup "$preview"
+if (( preview_enabled )); then preview_setup "$preview"; fi
 trap preview_cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -74,18 +77,23 @@ while IFS=$'\t' read -r name rate leading frames; do
     if (( $# )) && [[ " $* " != *" $name "* ]]; then continue; fi
     video="${MGMD_HD_VIDEO_DIR:-/data/videos}/$name.mp4"
     test -s "$video"
-    stem="$logs/$name"
+    stem="$logs/$name$replay_suffix"
     export MGMD_CAPTURE="$stem.json"
-    preview_start "$preview" "$root" "$stem" "$video" "$leading"
-    rate=$MGMD_REPLAY_RATE
+    if (( preview_enabled )); then
+        preview_start "$preview" "$root" "$stem" "$video" "$leading"
+        rate=$MGMD_REPLAY_RATE
+    fi
     echo "START $profile $name rate=$rate leading=$leading frames=$frames"
     timeout 210 roslaunch -p "$port" mav_tracker_nodes hd_native_capture.launch \
         "video:=$video" "rate:=$rate" "decoder_leading_frames:=$leading" "limit:=$frames" \
         realtime:=true preview:=false rqt:=false compute_lanes:=1 "lad_batch:=$lad_batch" "tf_library:=$tf_library" \
+        "enable_lac:=$MGMD_ENABLE_LAC" "enable_lad:=$MGMD_ENABLE_LAD" "lad_graph:=$MGMD_ENABLE_LAD" \
         profile_mfe:=false warmup_frames:=12 < /dev/null > "$stem.log" 2>&1
     if grep -Eq 'Traceback|process has died|CUDA TF failed' "$stem.log"; then tail -35 "$stem.log" >&2; exit 1; fi
     test -s "$MGMD_CAPTURE"
     grep "GPU summary: read=$frames " "$stem.log"
-    preview_finish
-    python3 "$preview/summary.py" "$stem" "$name" "$rate" > /dev/null
+    if (( preview_enabled )); then
+        preview_finish
+        python3 "$preview/summary.py" "$stem" "$name" "$rate" > /dev/null
+    fi
 done < "$manifest"

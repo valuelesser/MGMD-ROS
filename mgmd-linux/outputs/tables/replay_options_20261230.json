@@ -1,0 +1,295 @@
+{
+  "date": "2026-12-30",
+  "hardware": "RTX 3050 Laptop",
+  "powershell": [
+    "5.1",
+    "7"
+  ],
+  "unit_tests": 17,
+  "short_replays": [
+    {
+      "clip": "phantom08",
+      "lac": true,
+      "lad": true,
+      "preview": false,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 51,
+      "nvdec_preview": 0
+    },
+    {
+      "clip": "phantom08",
+      "lac": false,
+      "lad": true,
+      "preview": false,
+      "read": 75,
+      "processed": 69,
+      "skipped": 4,
+      "nonempty": 62,
+      "nvdec_preview": 0
+    },
+    {
+      "clip": "phantom08",
+      "lac": false,
+      "lad": false,
+      "preview": false,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 71,
+      "nvdec_preview": 0
+    },
+    {
+      "clip": "phantom08",
+      "lac": false,
+      "lad": false,
+      "preview": true,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 71,
+      "nvdec_preview": 62
+    },
+    {
+      "clip": "phantom08",
+      "lac": false,
+      "lad": true,
+      "preview": true,
+      "read": 75,
+      "processed": 68,
+      "skipped": 5,
+      "nonempty": 61,
+      "nvdec_preview": 57
+    },
+    {
+      "clip": "phantom08",
+      "lac": true,
+      "lad": false,
+      "preview": false,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 56,
+      "nvdec_preview": 0
+    },
+    {
+      "clip": "phantom08",
+      "lac": true,
+      "lad": false,
+      "preview": true,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 56,
+      "nvdec_preview": 63
+    },
+    {
+      "clip": "phantom08",
+      "lac": true,
+      "lad": true,
+      "preview": true,
+      "read": 75,
+      "processed": 57,
+      "skipped": 16,
+      "nonempty": 39,
+      "nvdec_preview": 50
+    },
+    {
+      "clip": "phantom30",
+      "lac": true,
+      "lad": true,
+      "preview": false,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 71,
+      "nvdec_preview": 0
+    },
+    {
+      "clip": "phantom30",
+      "lac": false,
+      "lad": true,
+      "preview": false,
+      "read": 75,
+      "processed": 40,
+      "skipped": 33,
+      "nonempty": 38,
+      "nvdec_preview": 0
+    },
+    {
+      "clip": "phantom30",
+      "lac": false,
+      "lad": false,
+      "preview": false,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 71,
+      "nvdec_preview": 0
+    },
+    {
+      "clip": "phantom30",
+      "lac": false,
+      "lad": false,
+      "preview": true,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 71,
+      "nvdec_preview": 65
+    },
+    {
+      "clip": "phantom30",
+      "lac": false,
+      "lad": true,
+      "preview": true,
+      "read": 75,
+      "processed": 37,
+      "skipped": 36,
+      "nonempty": 35,
+      "nvdec_preview": 53
+    },
+    {
+      "clip": "phantom30",
+      "lac": true,
+      "lad": false,
+      "preview": false,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 71,
+      "nvdec_preview": 0
+    },
+    {
+      "clip": "phantom30",
+      "lac": true,
+      "lad": false,
+      "preview": true,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 71,
+      "nvdec_preview": 62
+    },
+    {
+      "clip": "phantom30",
+      "lac": true,
+      "lad": true,
+      "preview": true,
+      "read": 75,
+      "processed": 73,
+      "skipped": 0,
+      "nonempty": 71,
+      "nvdec_preview": 60
+    }
+  ],
+  "paired": [
+    {
+      "clip": "phantom30",
+      "windows": 1496,
+      "fresh": 111494,
+      "max_fresh": 176,
+      "no_fresh": 2,
+      "max_lad": 7,
+      "multi_batch": 17,
+      "reused": 1107,
+      "lad": 1880,
+      "count_box_id_differences": 0,
+      "first": [],
+      "max_score_error": 0,
+      "transitions": true,
+      "partial_models": true,
+      "d2d_calls": 5984,
+      "observed_d2h_or_wait": 0,
+      "event_ms": {
+        "conditional": {
+          "mean": 1.4206936512031967,
+          "p95": 2.930534303188324
+        },
+        "baseline": {
+          "mean": 5.121745701909386,
+          "p95": 10.639541149139403
+        }
+      },
+      "scores": {
+        "conditional": {
+          "tp": 1205,
+          "fp": 202,
+          "fn": 293,
+          "precision": 0.8564321250888415,
+          "recall": 0.8044058744993324,
+          "f1": 0.82960413080895
+        },
+        "baseline": {
+          "tp": 1205,
+          "fp": 202,
+          "fn": 293,
+          "precision": 0.8564321250888415,
+          "recall": 0.8044058744993324,
+          "f1": 0.82960413080895
+        }
+      }
+    },
+    {
+      "clip": "phantom08",
+      "windows": 1499,
+      "fresh": 459532,
+      "max_fresh": 540,
+      "no_fresh": 2,
+      "max_lad": 17,
+      "multi_batch": 706,
+      "reused": 802,
+      "lad": 6730,
+      "count_box_id_differences": 0,
+      "first": [],
+      "max_score_error": 0,
+      "transitions": true,
+      "partial_models": true,
+      "d2d_calls": 5996,
+      "observed_d2h_or_wait": 0,
+      "event_ms": {
+        "conditional": {
+          "mean": 4.381852318596022,
+          "p95": 7.746252727508545
+        },
+        "baseline": {
+          "mean": 9.068176650888741,
+          "p95": 17.50764160156251
+        }
+      },
+      "scores": {
+        "conditional": {
+          "tp": 749,
+          "fp": 470,
+          "fn": 674,
+          "precision": 0.6144380639868745,
+          "recall": 0.5263527758257203,
+          "f1": 0.566994700984103
+        },
+        "baseline": {
+          "tp": 749,
+          "fp": 470,
+          "fn": 674,
+          "precision": 0.6144380639868745,
+          "recall": 0.5263527758257203,
+          "f1": 0.566994700984103
+        }
+      }
+    }
+  ],
+  "full_replay": {
+    "entry": "preview.ps1",
+    "resolution": "4K",
+    "clip": "phantom08",
+    "lac": true,
+    "lad": false,
+    "preview": false,
+    "read": 1501,
+    "processed": 1499,
+    "skipped": 0,
+    "detector_fps": 29.94,
+    "compute_mean_ms": 18.93,
+    "lad_mean_ms": 0
+  }
+}

@@ -85,6 +85,40 @@ def transitions(engine, image, box):
         check(14+n, n, [n,n,n,0,0])
 
 
+def check_partial_models(library, pipe, image, box):
+    # Repeat one known positive through consecutive windows. In partial modes
+    # confirmation must never replace new inferences with cached detections.
+    tf = SimpleNamespace(boxes=box.repeat(Engine.capacity, 1),
+                         ids=torch.arange(10, 10+Engine.capacity, device="cuda"),
+                         count=torch.zeros(1, device="cuda", dtype=torch.int32),
+                         status=torch.zeros(1, device="cuda", dtype=torch.int32))
+    for lac, lad in ((False, False), (True, False), (False, True)):
+        config = SimpleNamespace(**vars(pipe))
+        config.lac = pipe.lac if lac else None
+        config.lad = pipe.lad if lad else None
+        engine = Engine(library, config)
+        try:
+            n = 5 if lad else 65
+            boxes, ids = tf.boxes[:n], tf.ids[:n]
+            if lad:
+                expected = pipe.refine_tracks(image, boxes, ids)
+            else:
+                scores = pipe._classify(image, boxes) if lac else boxes.new_zeros(n)
+                expected = torch.column_stack((boxes, scores, ids))
+            assert len(expected) == n
+            tf.count.fill_(n)
+            for seq in range(4):
+                packet = engine.step(image, tf, seq)
+                assert packet[0, 1:6].tolist() == [n, n, n, 0, 0]
+                assert engine.state[6:].tolist() == [2*lac, int(lad), 0, 0, int(lad)]
+                torch.testing.assert_close(packet[1:n+1, :6], expected.double(), atol=1e-12, rtol=0)
+            tf.count.zero_()
+            assert engine.step(image, tf, 4)[0, 1:6].tolist() == [0]*5
+            assert engine.state[6:].tolist() == [0]*5
+        finally:
+            engine.close()
+
+
 def score(name, hd, n, outputs):
     gt = Path("/data/annotations")/name
     if hd:
@@ -197,6 +231,8 @@ def run(runtime, work, hd, windows):
     if sample:
         transitions(engine, *sample)
     engine.close()
+    if sample:
+        check_partial_models(work/"graph.so", pipe, *sample)
     log = (work/f"{name}.log").read_text().splitlines()
     assert any("control async kind=2" in line for line in log)
     trace = [line for line in log if line.startswith("conditional ")]
@@ -205,7 +241,8 @@ def run(runtime, work, hd, windows):
     result = dict(clip=name, windows=frames-2, fresh=fresh_total, max_fresh=peak_fresh,
                   no_fresh=empty, max_lad=peak, multi_batch=multi, reused=reused, lad=lad,
                   count_box_id_differences=len(failures), first=failures[:5], max_score_error=max_score,
-                  transitions=sample is not None, d2d_calls=len(trace), observed_d2h_or_wait=len(unexpected),
+                  transitions=sample is not None, partial_models=sample is not None,
+                  d2d_calls=len(trace), observed_d2h_or_wait=len(unexpected),
                   event_ms={k: dict(mean=float(np.mean(t)), p95=float(np.percentile(t,95)))
                             for k,t in elapsed.items() if t})
     if not windows:

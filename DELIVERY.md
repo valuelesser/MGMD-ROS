@@ -40,6 +40,10 @@ docker exec -u valuelesser -e HOME=/home/valuelesser -e "MGMD_GRAPH_CUDA_HOME=$g
 
 ## 回放与评分
 
+手动选择时，在 `preview.ps1` 参数后加 `-Choose`，或分别使用 `-LAC On|Off`、`-LAD On|Off` 和 `-Preview On|Off`。默认全开。容器内的 `hd_native/run.sh` 和 `mfe_4k/run_4k.sh` 在片名后接受 `--no-lac`、`--no-lad`、`--no-preview` 的任意组合。关闭项依次在日志文件名中追加 `-no-lac`、`-no-lad`、`-headless`。下文标准评分命令只针对全开日志。
+
+新版 `graph.so` 导出 `build_modes`。升级需同步重建 CUDA 库并更新启动脚本。工作站默认目录为 `/home/valuelesser/mgmd-demo-options`，旧部署保留。
+
 重新打开 PowerShell 时，先按上面的顺序启动两个容器，再将部署时输出的 `Ready` 目录赋给 `$stage`，然后执行下面的命令。
 
 ```powershell

@@ -35,6 +35,23 @@ ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` �
 .\preview.ps1 4K phantom70
 ```
 
+**手动选择 LAC、LAD 和预览**。使用 `-Choose` 在启动前依次输入 `On` 或 `Off`，直接回车保留提示中的值。也可以在命令行分别指定，未指定的项默认开启。
+
+```powershell
+.\preview.ps1 4K phantom08 -Choose
+.\preview.ps1 1080p phantom30 -LAC On -LAD Off -Preview On
+.\preview.ps1 4K phantom08 -Preview Off
+```
+
+| LAC | LAD | 发布内容 |
+|---|---|---|
+| On | On | 方案 B 完整检测，连续三帧确认后复用 |
+| On | Off | 通过 LAC 的 TF 轨迹框和分类概率 |
+| Off | On | 对所有 TF 候选直接执行 LAD，候选密集时可能明显降速 |
+| Off | Off | 全部 TF 轨迹框，分数 0 表示没有模型评分 |
+
+关闭任意模型时不复用已确认轨迹。关闭预览时继续检测、发布 ROS 消息并保存日志，不启动显示容器或查看器。选项在启动时生效，下一次启动可重新选择。
+
 **第一个参数选分辨率，第二个参数选视频。** 换片时用片单中的完整名称，如 `phantom08`，保留前导零，省略 `.mp4`。默认播放 1080p 的 `phantom70`。等上一段播放结束后再启动下一段。
 
 ```powershell
@@ -45,7 +62,7 @@ ARD-MAV 按各片源帧率回放，多数为 29.97 FPS，1080p 的 `phantom47` �
 
 1080p 提供 15 段 ARD-MAV 视频。4K 提供 `phantom08`、`phantom30`、`phantom58`、`phantom63`、`phantom70` 和 `cam3`。两种分辨率分别读取对应的源文件。
 
-本机默认运行目录为 `/home/valuelesser/mgmd-demo`。首次部署请按 [工作站部署步骤](DELIVERY.md#在当前工作站部署) 准备环境，在命令末尾加 `-Stage $stage` 指定部署目录。批量运行与导出 JSON 见 [全量回放与评分](DELIVERY.md#回放与评分)。
+本机默认运行目录为 `/home/valuelesser/mgmd-demo-options`。首次部署请按 [工作站部署步骤](DELIVERY.md#在当前工作站部署) 准备环境，在命令末尾加 `-Stage $stage` 指定部署目录。批量运行与导出 JSON 见 [全量回放与评分](DELIVERY.md#回放与评分)。
 
 
 ## GPU 检测流程

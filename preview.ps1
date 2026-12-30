@@ -4,7 +4,14 @@ param(
     [string]$Video = 'phantom70',
     [switch]$List,
     [ValidatePattern('^/')]
-    [string]$Stage = '/home/valuelesser/mgmd-demo'
+    [string]$Stage = '/home/valuelesser/mgmd-demo-options',
+    [ValidateSet('On', 'Off')]
+    [string]$LAC = 'On',
+    [ValidateSet('On', 'Off')]
+    [string]$LAD = 'On',
+    [ValidateSet('On', 'Off')]
+    [string]$Preview = 'On',
+    [switch]$Choose
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,9 +38,32 @@ if ($Resolution -eq '4K') {
     $Video = $Video -replace '^phantom', ''
 }
 
-foreach ($container in 'mgmd-ros', 'mgmd-ros-display') {
+function Read-MgmdToggle([string]$Name, [string]$Default) {
+    while ($true) {
+        $answer = (Read-Host "$Name (On/Off, Enter = $Default)").Trim()
+        switch ($answer) {
+            ''    { return $Default }
+            'On'  { return 'On' }
+            'Off' { return 'Off' }
+            default { Write-Host 'Enter On or Off.' }
+        }
+    }
+}
+
+if ($Choose) {
+    $LAC = Read-MgmdToggle 'LAC classification' $LAC
+    $LAD = Read-MgmdToggle 'LAD detection' $LAD
+    $Preview = Read-MgmdToggle 'Video preview' $Preview
+}
+$options = @()
+if ($LAC -eq 'Off') { $options += '--no-lac' }
+if ($LAD -eq 'Off') { $options += '--no-lad' }
+if ($Preview -eq 'Off') { $options += '--no-preview' }
+$containers = @('mgmd-ros')
+if ($Preview -eq 'On') { $containers += 'mgmd-ros-display' }
+foreach ($container in $containers) {
     docker start $container
     if ($LASTEXITCODE) { throw "Cannot start $container. Check Docker Desktop." }
 }
-docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash $entry $Stage $Video
+docker exec -u valuelesser -e HOME=/home/valuelesser mgmd-ros bash $entry $Stage $Video @options
 if ($LASTEXITCODE) { throw "Replay failed. Check the video and deployment directory (-Stage $Stage)." }

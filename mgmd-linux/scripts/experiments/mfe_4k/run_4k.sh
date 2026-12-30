@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if (( $# < 2 || $# > 3 )); then
-    echo "Usage: $0 RUNTIME {all|ard|08|30|58|63|70|cam3} [--no-preview]" >&2
+if (( $# < 2 )); then
+    echo "Usage: $0 RUNTIME {all|ard|08|30|58|63|70|cam3} [--no-lac] [--no-lad] [--no-preview]" >&2
     exit 2
 fi
 
@@ -12,11 +12,9 @@ case $2 in
     08|30|58|63|70|cam3) clips=("$2") ;;
     *) echo "Unknown 4K clip: $2" >&2; exit 2 ;;
 esac
-preview=1
-if (( $# == 3 )); then
-    [[ $3 == --no-preview ]] || exit 2
-    preview=0
-fi
+source "$root/project/scripts/experiments/replay_options.sh"
+replay_options "${@:3}"
+if (( ${#replay_clips[@]} )); then echo "Only one 4K clip selector is allowed" >&2; exit 2; fi
 
 project="$root/project"
 experiment="$project/scripts/experiments/mfe_4k"
@@ -56,7 +54,7 @@ trap preview_cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if (( preview )); then
+if (( preview_enabled )); then
     preview_setup "$experiment/preview"
 fi
 
@@ -71,15 +69,14 @@ for clip in "${clips[@]}"; do
         export MGMD_REPLAY_RATE=29.97002997002997
     fi
     test -s "$video"
-    label="$source-live"
-    if (( ! preview )); then label+="-headless"; fi
+    label="$source-live$replay_suffix"
     stem="$root/logs/$label"
-    if (( preview )); then
+    if (( preview_enabled )); then
         preview_start "$experiment/preview" "$root" "$stem" "$video"
     fi
     echo "Running $label"
     bash "$trt/run_lad_trt.sh" "$root" "$project" "$video" trt live "$label"
-    if (( preview )); then
+    if (( preview_enabled )); then
         preview_finish
         python3 "$experiment/preview/summary.py" "$stem" "$source" "$MGMD_REPLAY_RATE"
     fi

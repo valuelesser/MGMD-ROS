@@ -11,8 +11,10 @@ from .engine import Engine
 class ConditionalLane(ParityPipeline):
     def __init__(self, library, width, height, warp, reuse_gray, stack, **kwargs):
         import rospy
+        lac, lad = kwargs["enable_lac"], kwargs["enable_lad"]
         if ((width, height) not in ((1920, 1080), (3840, 2160)) or kwargs.get("compute_lanes") != 1
-                or kwargs.get("confirm_frames") != 3 or not kwargs.get("lad_batch")
+                or kwargs.get("confirm_frames") != (3 if lac and lad else 0)
+                or kwargs.get("lad_batch") != lad
                 or rospy.get_param("~preview", False) or rospy.get_param("~dispatch_idle", False)):
             raise ValueError("Expected single-lane 1080p or 4K TensorRT replay with shared or no preview")
         kwargs["lad_graph"] = False  # The outer graph already includes single-ROI LAD.
@@ -21,8 +23,8 @@ class ConditionalLane(ParityPipeline):
             self.engine = Engine(os.environ["MGMD_CONDITIONAL_GRAPH"], self.pipes[0], profile=True)
             stack.callback(self.engine.close)
             self.host = torch.empty_like(self.engine.packet, device="cpu", pin_memory=True)
-        self.confirmed = self
-        print("Conditional CUDA Graph: TensorRT FP16, LAC 64, LAD 4/3/2/1", flush=True)
+        self.confirmed = self if lac and lad else None
+        print(f"Conditional CUDA Graph: LAC={lac} LAD={lad} reuse={lac and lad}", flush=True)
 
     def observe(self, seq, boxes, reuse_count):
         # Publisher hook for reuse statistics. The graph already updated its snapshot.
@@ -60,8 +62,9 @@ class ConditionalLane(ParityPipeline):
         if seq != center.seq or status or not 0 <= reused <= n <= self.engine.capacity:
             raise RuntimeError(f"Invalid detection packet {self.host[0].tolist()}")
         self.published = (seq, n, reused)
-        mark = self.engine.classified
+        mark = self.engine.classified if self.engine.classified is not None else (end if self.engine.lac else start)
         stages = [gray_start.elapsed_time(gray_ready) + mfe_start.elapsed_time(mfe_end),
-                  tf_start.elapsed_time(tf_end), start.elapsed_time(mark), mark.elapsed_time(end)]
+                  tf_start.elapsed_time(tf_end), start.elapsed_time(mark) if self.engine.lac else 0.,
+                  mark.elapsed_time(end) if self.engine.lad else 0.]
         # windows() drains this result before the sole worker may reuse the host buffer.
         return self.host[1:n+1, :6], self.host[0, 5:6], self.host[0, 6:7], stages, (fresh+reused, reused)
